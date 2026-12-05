@@ -31,7 +31,8 @@ The rules themselves live in the [Overview](./index), [Delivery & Retries](./del
 | Quota bucket | one tenant (or the platform, -1) | This month's usage is one row of `TenantMessageUsage`, today's one counter in Redis |
 | Daily / per-minute window | `dailySendLimit`, `rateLimitPerMinute` | Each server's and each provider's daily and per-minute caps, counted in Redis |
 | Route row | `SmsProviderRegion` | Which SMS providers a country may use |
-| Provider binding | `SmsTemplateProviderBinding` | An SMS template's template id and signature at one provider |
+| Template row | A row of `SmsTemplate`: `code` and `regionCode` | One SMS template's text for one country; a number is sent its own country's row |
+| Registered template id | `SmsTemplateProviderBinding` | The id Aliyun Mainland or Tencent Cloud issued for a template row's text; the signature is the provider config's `senderId` |
 
 ## Transaction boundaries
 
@@ -134,7 +135,7 @@ A new table is placed by the same two rules: data that belongs to one side only,
 - A missing template, a missing server, a used-up quota, a render that comes out empty: the record is <Status>Failed</Status> with the right marker code and an ERROR log; once the gap is filled, Retry prepares the record afresh and sends it.
 - A retry renders nothing again, chooses no server again and charges no quota again: after the template is changed, an already prepared record still goes out with the old content.
 - A mail whose `templateId` points at a disabled template is sent all the same; `templateCode` finds enabled templates only.
-- SMS: the provider comes from the country routes only, and a country without a route (or whose routed providers are all disabled) fails, with no default provider; the template binding's external template id and signature are written into the record.
+- SMS: the template row is the number's country's, and a country without the row fails with `TEMPLATE_NOT_RESOLVABLE`; the provider comes from the country routes only, and a country without a route (or whose routed providers are all disabled) fails, with no default provider; the first route that can send is used, Aliyun Mainland and Tencent Cloud being skipped without a registered template id for the row; the provider, registered template id and signature chosen are written into the record.
 - SMS: `TENANT` and `PLATFORM` make no difference: the same templates and routes, and the record's owner and quota follow the tenant the send is made for.
 
 ### Failures, retries and recovery

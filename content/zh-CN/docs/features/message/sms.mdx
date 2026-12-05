@@ -2,11 +2,11 @@
 
 <Lead>
 
-一条短信发给一个号码。走哪家提供商由收件人的国家决定：只在这个国家的路由指向的提供商里选，没有路由的国家发不了；模板在各提供商那里还可以有自己的模板 id 和签名。首次投递时选定一家并写进记录，重试原样重放，不会换提供商。
+一条短信发给一个号码。号码所在的国家决定两件事：用模板的哪一行（模板按国家各写一行），走哪家提供商（只在这个国家的路由指向的提供商里选，没有路由的国家发不了）。首次投递时选定一家并写进记录，重试原样重放，不会换提供商。
 
 </Lead>
 
-短信是平台提供的服务：提供商、国家路由、短信模板和模板绑定都只有平台一份，表里没有租户列，租户看不到也配不了。短信发送记录也只在平台的页面上看，没有租户视图。
+短信是平台提供的服务：提供商、国家路由、短信模板和它的备案模板 id 都只有平台一份，表里没有租户列，租户看不到也配不了。短信发送记录也只在平台的页面上看，没有租户视图。
 
 ## 发送短信
 
@@ -42,7 +42,7 @@ List<Long> ids = messageService.sendSmsBatch(List.of(
 | `content` | 直接给的内容；给了就不再用模板渲染 |
 | `templateCode`、`templateVariables` | 模板和变量 |
 | `providerConfigId` | 指定提供商，跳过按国家的路由 |
-| `externalTemplateId`、`signName` | 提供商侧的模板 id 和签名；模板绑定上有设置时以绑定为准 |
+| `externalTemplateId`、`signName` | 只对阿里云国内、腾讯云有用：备案模板 id 和签名。给了就用调用方的；没给时，id 取模板这一行在这家的[备案模板 id](#备案模板-id)，签名取提供商配置的 `senderId` |
 | `category` | 短信分类，覆盖模板上的分类；直接给内容时只能从这里给，见[短信分类](#短信分类) |
 | `scope` | `TENANT`（默认）或 `PLATFORM`：对短信没有作用，只记在记录上。模板和提供商路由都只有平台一份；记录记在调用时所在的租户名下、扣它的额度，见[租户层与平台层](./index#租户层与平台层) |
 
@@ -54,9 +54,15 @@ List<Long> ids = messageService.sendSmsBatch(List.of(
 
 <Lead>
 
-短信模板只有平台一份，`code` 在整张表里唯一，按 `code` 找，与发送范围无关。占位符用 `{{ 变量名 }}`。日期和时间变量传日期对象本身，按接口的格式输出（`2026-11-12 13:00:40`），和邮件模板一样。
+短信模板只有平台一份，一个编码按国家各写一行：`code` 加国家（`regionCode`）唯一。号码是哪个国家的，就用这个编码在那个国家的那一行渲染，与发送范围无关；这个国家也就是选提供商用的国家，受理时记在记录的 `regionCode` 上。占位符用 `{{ 变量名 }}`。日期和时间变量传日期对象本身，按接口的格式输出（`2026-11-12 13:00:40`），和邮件模板一样。
 
 </Lead>
+
+一行就是一个国家的正文，按这个国家的规定写：比如马来西亚的运营商会拦截带链接、电话号码、邮箱的短信，开头还要带 `RM0.00`，马来西亚那一行就照这个写。同一编码的各行，名称、分类、正文都可以不同，只有变量必须一样：调用方按编码传一组变量，不分国家，所以各行写了 `variableSetName` 的必须是同一组，保存时会检查。
+
+某个国家没有这一行时，受理照收，记录在首次投递时以 `TEMPLATE_NOT_RESOLVABLE` 失败，原因写着 `No SMS template 'user.invitation' for country MY.`；补上这一行后在记录上重试即可。`canSendSms` 和 `requireSmsRoute` 只看路由，不看模板：只发短信、没有邮件可退的验证码，在有路由、没有这一行时，界面会提示已发送，人却收不到。所以给一个国家开通短信时，先写模板行，再加路由。
+
+要给模板加一个国家，在模板页打开已有的一行，点 Duplicate，改国家和正文，保存。
 
 模板可以用 `variableSetName` 写明它是按哪一组变量写的，规则和邮件模板的[变量来源](./email#变量来源)相同：保存时内容里出现这组变量没有的名字会被拒绝；发送时传对象（`SendSmsDTO.ofTemplate(phoneNumber, code, variables, scope)`），对象不是这一组就抛出 `BusinessException`。不填就不校验。短信模板没有循环和判断。
 
@@ -66,6 +72,7 @@ List<Long> ids = messageService.sendSmsBatch(List.of(
 POST /SmsTemplate/createOne
 {
   "code": "VERIFY_CODE",
+  "regionCode": "SG",
   "name": "Verification Code",
   "content": "Your verification code is {{ code }}. Valid for {{ minutes }} minutes.",
   "category": "OTP",
@@ -73,11 +80,29 @@ POST /SmsTemplate/createOne
 }
 ```
 
+同一个编码发给马来西亚号码，就再建一行 `"regionCode": "MY"`，写马来西亚的正文。
+
 ### 短信分类
 
 `category` 说明短信是做什么的，按运营商和监管通行的分法：`OTP`（验证码）、`Transactional`（因收件人自己的业务而发：审批、工资条、账号变更）、`Marketing`（推广）。模板上写默认值，调用方可以用 `SendSmsDTO.category` 覆盖；首次投递时定在记录上，重试沿用。按分类走通道或计价的提供商，由适配器换成它自己的写法，目前只有阿里云国际（`Type`）；其他提供商不读。哪里都可以不填，不填就不传。
 
-有的提供商要求用它那边审核过的模板和签名发送（如阿里云国内、腾讯云）。这时给模板加**提供商绑定** `SmsTemplateProviderBinding`：每家提供商一行，写明外部模板 id、签名，可以限定国家，并有自己的优先级。这类提供商收到的是模板变量而不是渲染好的正文：阿里云按变量名填，腾讯云按位置填，`{1}`、`{2}`… 依次对应 softa 短信模板内容里变量出现的先后（首次投递时定下，重试不变）。其他提供商（包括阿里云国际）收到的是渲染好的正文，不需要绑定。模板缺失或渲染出错，记录以 `TEMPLATE_NOT_RESOLVABLE` 失败；渲染出空内容，以 `CONTENT_INVALID` 失败。
+模板缺失或渲染出错，记录以 `TEMPLATE_NOT_RESOLVABLE` 失败；渲染出空内容，以 `CONTENT_INVALID` 失败。
+
+### 备案模板 id
+
+阿里云国内、腾讯云只发在它们那里备案过的模板：正文先在它们那里审核，发送时给它们发的 id、变量和审核过的签名。备案模板 id 填在模板那一行的 **Registered Templates**（`SmsTemplate.registeredTemplates`，存在 `SmsTemplateProviderBinding`）：每家提供商一行，写它为这一行正文发的 id。一行是一个国家的正文，两家各给一个 id，所以一行可以两家都有。保存时只接受这两家：其他提供商发的是正文，用不上 id。改了正文，要去提供商那里重新备案，换上新 id。
+
+签名用提供商配置的 `senderId`。一个账户有几个签名，就建几个提供商配置，每个填一个签名，各自填用这个签名备案的 id。
+
+这类提供商收到的是模板变量而不是渲染好的正文：阿里云按变量名填，腾讯云按位置填，`{1}`、`{2}`… 依次对应 softa 短信模板内容里变量出现的先后（首次投递时定下，重试不变）。备案时照这一行的正文原样提交。其他提供商（包括阿里云国际）收到的是渲染好的正文，不需要备案模板 id。
+
+备案模板 id 不决定走哪家，路由的顺序才决定，见[在候选里选一家](#在候选里选一家)：
+
+| 想做的 | 怎么配 |
+|---|---|
+| 中国内地只走阿里云 | CN 的路由只有阿里云；CN 的每一行填阿里云的 id |
+| 换到腾讯云 | 先在腾讯云备案，给 CN 的行填上腾讯云的 id，再把路由里腾讯云调到第一。阿里云的 id 留着，切回去只改路由顺序 |
+| 验证码走腾讯云，其余走阿里云 | 阿里云的路由排第一；验证码那一行不填阿里云的 id，或者把它停用 |
 
 ## 提供商路由
 
@@ -93,7 +118,7 @@ flowchart LR
     C --> P{"这个国家有路由行<br/>且提供商已启用？"}
     P -- 有 --> L1["只用这些行的提供商<br/>按行的 priority 排序"]
     P -- 没有 --> F["记录失败<br/>CONFIG_NOT_RESOLVABLE"]
-    L1 --> B["模板有提供商绑定时<br/>与绑定求交，选优先的一家"]
+    L1 --> B["按顺序取第一家能发的<br/>阿里云国内、腾讯云要有备案模板 id"]
     B --> R["写进记录：提供商、<br/>外部模板 id、签名"]
 ```
 
@@ -135,21 +160,23 @@ flowchart LR
 
 ### 在候选里选一家
 
-1. 调用方给了 `providerConfigId`：候选只有它，不看国家路由；模板有提供商绑定时，它也必须有可用的绑定，否则记录以 `CONFIG_NOT_RESOLVABLE` 失败。
-2. 直接给内容（不用模板），或模板没有任何提供商绑定：用候选里排第一的提供商；外部模板 id 和签名取调用方给的。
-3. 模板有提供商绑定：只看候选提供商的绑定，且绑定要么没有限定国家，要么限定的就是收件人的国家。同一家提供商有几条绑定时，限定国家的优先于没有限定的；不同提供商之间按绑定的 `priority` 选（越小越优先），相同时按候选的顺序。外部模板 id 和签名以绑定为准。候选里没有一家有可用的绑定时，记录以 `CONFIG_NOT_RESOLVABLE` 失败。
+1. 调用方给了 `providerConfigId`：候选只有它，不看国家路由，下面的规则照样只在它身上判断。
+2. 按候选的顺序，取第一家能发这条短信的：
+   - 阿里云国内、腾讯云以外的提供商都能发，发渲染好的正文；外部模板 id 和签名取调用方给的。
+   - 阿里云国内、腾讯云要有备案模板 id：先取调用方给的 `externalTemplateId`，没有就取模板这一行在这家的（启用的）备案模板 id；都没有就跳过，看下一家。签名先取调用方给的 `signName`，没有就取这家提供商配置的 `senderId`。
+3. 一家都发不了：记录以 `CONFIG_NOT_RESOLVABLE` 失败，原因写明这一行和跳过的几家，如 `SMS template 'user.verification-code' (CN) has no registered template id for Aliyun Mainland #12 or Tencent #13.`；补上 id 后重试。直接给内容、又只路由到这两家时也一样失败。
 
 选定的提供商、外部模板 id 和签名写进记录的 `provider_config_id`、`provider_type`、`external_template_id`、`sign_name`。之后的重试原样重放，提供商出错也不会换一家：失败按[失败与重试](./delivery#失败与重试)的规则重试或停下。
 
 <Dev title="内置的提供商与实现">
 
-内置适配器：Twilio、Infobip、Bird、CM、Sinch、ClickSend、BytePlus、阿里云国内（Aliyun Mainland）、阿里云国际（Aliyun Global）、腾讯云、OneWaySMS（`SmsProvider`）。国家由 [libphonenumber](https://github.com/google/libphonenumber) 从 E.164 号码按最长前缀解析，所以 `+886…` 是 TW，不会被 `+86` 误认为 CN。候选由 `SmsProviderDispatcher` 给出，与模板绑定求交由 `SmsRoutingPlanner` 完成。`SmsProviderConfig`、`SmsProviderRegion`、`SmsTemplate`、`SmsTemplateProviderBinding` 都不是多租户模型，没有 `tenant_id` 列。提供商配置在 Redis 里缓存 5 分钟，任何写入（管理界面的保存也一样）提交后都会清掉它的缓存，修改立即生效。提供商的 `apiKey`、`apiSecret` 加密存储，接口读取时打码；修改时不传这两个字段就保留原值。message-starter 要求 classpath 上有 `reference-data-starter`，国家路由离不开它。
+内置适配器：Twilio、Infobip、Bird、CM、Sinch、ClickSend、BytePlus、阿里云国内（Aliyun Mainland）、阿里云国际（Aliyun Global）、腾讯云、OneWaySMS（`SmsProvider`）。国家由 [libphonenumber](https://github.com/google/libphonenumber) 从 E.164 号码按最长前缀解析，所以 `+886…` 是 TW，不会被 `+86` 误认为 CN。候选由 `SmsProviderDispatcher` 给出，在候选里选一家由 `SmsRoutingPlanner` 完成，哪些类型只发备案模板看 `SmsProvider.isRegisteredTemplatesOnly()`。`SmsProviderConfig`、`SmsProviderRegion`、`SmsTemplate`、`SmsTemplateProviderBinding` 都不是多租户模型，没有 `tenant_id` 列。提供商配置在 Redis 里缓存 5 分钟，任何写入（管理界面的保存也一样）提交后都会清掉它的缓存，修改立即生效。提供商的 `apiKey`、`apiSecret` 加密存储，接口读取时打码；修改时不传这两个字段就保留原值。message-starter 要求 classpath 上有 `reference-data-starter`，国家路由离不开它。
 
 </Dev>
 
 ### 配置 Infobip 账户
 
-Infobip 走 v3 接口 `POST {apiEndpoint}/sms/3/messages`，直接发送渲染好的正文，模板绑定上的外部模板 id 和签名对它不起作用。
+Infobip 走 v3 接口 `POST {apiEndpoint}/sms/3/messages`，直接发送渲染好的正文，不需要备案模板 id。
 
 | 字段 | 填什么 |
 |---|---|
@@ -169,14 +196,14 @@ Infobip 走 v3 接口 `POST {apiEndpoint}/sms/3/messages`，直接发送渲染�
 
 | 类型 | 接口 | 发到 | 发送内容 |
 |---|---|---|---|
-| Aliyun Mainland（阿里云国内，编码 `Aliyun`） | `SendSms`（2017-05-25） | 中国内地 | 阿里云审核过的模板：模板要有提供商绑定，写明外部模板 id（`SMS_` 开头）和签名 |
-| Aliyun Global（阿里云国际，编码 `AliyunGlobal`） | `SendMessageToGlobe`（2018-05-01） | 港澳台和中国内地以外的国家，**不能发中国内地** | 渲染好的正文，不需要模板绑定 |
+| Aliyun Mainland（阿里云国内，编码 `Aliyun`） | `SendSms`（2017-05-25） | 中国内地 | 阿里云审核过的模板：模板行要有它的[备案模板 id](#备案模板-id)（`SMS_` 开头），签名填在 `senderId` |
+| Aliyun Global（阿里云国际，编码 `AliyunGlobal`） | `SendMessageToGlobe`（2018-05-01） | 港澳台和中国内地以外的国家，**不能发中国内地** | 渲染好的正文，不需要备案模板 id |
 
 | 字段 | 填什么 |
 |---|---|
 | `apiKey`、`apiSecret` | 阿里云的 AccessKey ID 和 AccessKey Secret。建议用只授权了短信发送接口（`dysms:SendSms` 或 `dysms:SendMessageToGlobe`）的 RAM 用户 |
 | `apiEndpoint` | 账号所在区域的接入地址。国内默认 `https://dysmsapi.aliyuncs.com`；国际默认新加坡 `https://dysmsapi.ap-southeast-1.aliyuncs.com`，另有法兰克福 `dysmsapi.eu-central-1.aliyuncs.com`、雅加达 `dysmsapi.ap-southeast-5.aliyuncs.com`。区域只由地址决定 |
-| `senderId` 或 `senderNumber` | 只有国际用，对应 `From`，可以不填。字母和数字组成，含字母的最长 11 位，纯数字最长 15 位；号码前的 `+` 会去掉。新加坡要用在 SSIR 注册过的 Sender ID |
+| `senderId` 或 `senderNumber` | 国内：`senderId` 填阿里云审核过的签名，作为 `SignName` 发出；不用 `senderNumber`。国际：对应 `From`，可以不填。字母和数字组成，含字母的最长 11 位，纯数字最长 15 位；号码前的 `+` 会去掉。新加坡要用在 SSIR 注册过的 Sender ID |
 | `accountId`、`extConfig` | 不用，留空。国内以前在 `extConfig` 里填的 `regionId` 现在不读，留着也没关系 |
 
 两种都用阿里云的 V3 签名（`ACS3-HMAC-SHA256`），参数全部放在查询串里，请求体为空。
@@ -189,7 +216,7 @@ Infobip 走 v3 接口 `POST {apiEndpoint}/sms/3/messages`，直接发送渲染�
 
 ### 配置 OneWaySMS 账户
 
-OneWaySMS（编码 `OneWaySMS`）用 HTTP API `GET {apiEndpoint}/api.aspx` 直接发送渲染好的正文，不需要模板绑定，也不发[短信分类](#短信分类)。
+OneWaySMS（编码 `OneWaySMS`）用 HTTP API `GET {apiEndpoint}/api.aspx` 直接发送渲染好的正文，不需要备案模板 id，也不发[短信分类](#短信分类)。
 
 | 字段 | 填什么 |
 |---|---|
@@ -197,6 +224,8 @@ OneWaySMS（编码 `OneWaySMS`）用 HTTP API `GET {apiEndpoint}/api.aspx` 直�
 | `apiEndpoint` | 账户 API 页面上 MT URL 的协议和主机部分，不带 `/api.aspx`；不填时用 `https://gatewayv5.onewaysms.sg` |
 | `senderId` 或 `senderNumber` | 对应 `senderid`，最多 11 位字母数字，两个都填时先用 `senderNumber`；都不填就不传 |
 | `accountId`、`extConfig` | 不用，留空 |
+
+发到马来西亚的短信，OneWaySMS 要求以 `RM0.00` 开头，格式是 `RM0.00 品牌名 : 正文`；没带会自动补上。把它写进马来西亚那一行的正文，字数才是实际发出的字数。
 
 OneWaySMS 新加坡由 EC Web Pte Ltd 运营，它是 SSIR 的参与聚合商：在 SGNIC 注册 Sender ID 时，聚合商选 EC Web Pte Ltd。
 

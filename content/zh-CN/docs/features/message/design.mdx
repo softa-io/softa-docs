@@ -31,7 +31,8 @@
 | 额度桶 | 一个租户（或平台，-1） | 当月用量是 `TenantMessageUsage` 的一行，当天用量是 Redis 里的一个计数 |
 | 发送窗口 | `dailySendLimit`、`rateLimitPerMinute` | 每台服务器、每个提供商的日、分钟上限，计数在 Redis |
 | 路由行 | `SmsProviderRegion` | 某个国家可以用哪些短信提供商 |
-| 提供商绑定 | `SmsTemplateProviderBinding` | 短信模板在某家提供商那里的模板 id 和签名 |
+| 模板行 | `SmsTemplate` 的一行：`code` 加 `regionCode` | 一个短信模板在一个国家的正文；号码是哪国的就发哪国那一行 |
+| 备案模板 id | `SmsTemplateProviderBinding` | 阿里云国内、腾讯云为一行模板的正文发的 id；签名在提供商配置的 `senderId` 上 |
 
 ## 事务边界
 
@@ -134,7 +135,7 @@ sequenceDiagram
 - 模板缺失、服务器缺失、额度用完、渲染出空内容：记录 <Status>Failed</Status>，标记码正确，打 ERROR 日志；补好后 Retry，记录重新准备并发出。
 - 重试时不再渲染、不再选服务器、不再扣额度：修改模板后，已准备的记录仍按旧内容发出。
 - 邮件 `templateId` 指向停用的模板时照样发出；`templateCode` 只找启用的。
-- 短信：只按国家路由选提供商，没有路由的国家（或路由指向的提供商都已停用）失败，没有默认提供商；模板绑定的外部模板 id 和签名写进记录。
+- 短信：按号码的国家取模板行，这个国家没有这一行时以 `TEMPLATE_NOT_RESOLVABLE` 失败；只按国家路由选提供商，没有路由的国家（或路由指向的提供商都已停用）失败，没有默认提供商；按路由顺序取第一家能发的，阿里云国内、腾讯云没有这一行的备案模板 id 就跳过；选定的提供商、备案模板 id 和签名写进记录。
 - 短信：`TENANT` 和 `PLATFORM` 没有区别，用同一份模板和路由，记录归属和扣的额度都看为哪个租户发。
 
 ### 失败、重试与恢复

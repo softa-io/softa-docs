@@ -139,7 +139,7 @@ With multi-tenancy on, the platform's and the tenants' messaging data are stored
 | Received mail | `PlatformMailReceiveRecord` | `MailReceiveRecord` |
 | IMAP watermark | `PlatformMailFetchWatermark` | `MailFetchImapWatermark` |
 | Mail template | `PlatformMailTemplate` | `MailTemplate` |
-| SMS providers, country routes, SMS templates, template bindings | `SmsProviderConfig`, `SmsProviderRegion`, `SmsTemplate`, `SmsTemplateProviderBinding`: no tenant column, as SMS is a platform service | — |
+| SMS providers, country routes, SMS templates, registered template ids | `SmsProviderConfig`, `SmsProviderRegion`, `SmsTemplate`, `SmsTemplateProviderBinding`: no tenant column, as SMS is a platform service | — |
 | Inbox notification | — | `InboxNotification` |
 
 - **Data that belongs to one side only is split by owner.** For each row above, the platform's data and the tenants' are in tables of their own, and a read of one table never falls back to the other. The platform's configuration is no longer `tenant_id = -1` rows of the tenants' tables.
@@ -152,7 +152,7 @@ With multi-tenancy on, the platform's and the tenants' messaging data are stored
 
 - **Whom a record is filed under, and whose quota it draws on, does not depend on the scope.** A message made for a tenant is filed under that tenant and counted against its quotas (the daily cap and the monthly allowance), and is refused once they are spent; so is a platform message, such as a security notice about one of the tenant's accounts, the sign-in code or password reset of someone with an account in that one company, or a subscription reminder. Which tenant a send is made for is the tenant context of the call. Only a send no tenant can be named for is filed under the platform (`-1`) and draws on the platform's own quota: the sign-in codes and password resets of someone with accounts in several companies, or the messages of the platform's own staff.
 
-- **One template code lives in one tier.** A tenant template may not take a code a platform template already has, and every write path refuses it: the template pages, import, seed loading. When the send scope and the template's tier do not match, the record fails with `TEMPLATE_NOT_RESOLVABLE` and a message naming the scope to use. SMS templates exist once, on the platform: for SMS the scope has no effect and is only recorded on the send.
+- **One template code lives in one tier.** A tenant template may not take a code a platform template already has, and every write path refuses it: the template pages, import, seed loading. When the send scope and the template's tier do not match, the record fails with `TEMPLATE_NOT_RESOLVABLE` and a message naming the scope to use. SMS templates exist once, on the platform (a row per country for each code): for SMS the scope has no effect and is only recorded on the send.
 - **The platform tenant has tenant-tier templates of its own.** A `TENANT`-scope mail the platform tenant (`-1`) sends — the invitation of a new platform staff account, say — reads the platform tenant's own `MailTemplate` rows, like any tenant's, and never the platform templates. The platform tenant runs no tenant seed files, so these rows go in the application's `data-platform` seed files.
 - **Sending crosses one way only.** A tenant's mail may be relayed through the platform; the platform's mail goes out through the platform's servers only and never through SMTP a tenant configured. The record keeps the send server's owner, `serverOwner` (`Tenant` / `Platform`), with the server's id, and retries replay them as they are.
 - **Receiving never crosses.** Received mail belongs to the owner of the receive server it arrived through. Bounces and read receipts can be matched only to records the same owner's send servers carried: the platform's receive servers match the platform's own mail and the tenants' mail it relayed, a tenant's receive servers only that tenant's mail sent through its own servers; see [Email](./email#receiving-bounces-and-read-receipts).
@@ -232,7 +232,7 @@ mq:
 
 ### Enabling and disabling
 
-Templates, send servers, receive servers, SMS providers, country routes and template bindings can all be disabled: a disabled row is no longer picked as a default and takes no part in country routing, and a disabled template is not found by code; but it is not deleted, so rows that send records refer to are still there. A disabled configuration is still used where it is named by id: the `serverConfigId` / `providerConfigId` a caller gives, a template's preferred server, and the replay of a prepared record. Each admin page has two tabs, **Active** and **All**; disabled rows are under All.
+Templates, send servers, receive servers, SMS providers, country routes and registered template ids can all be disabled: a disabled row is no longer picked as a default and takes no part in country routing, and a disabled template is not found by code; but it is not deleted, so rows that send records refer to are still there. A disabled configuration is still used where it is named by id: the `serverConfigId` / `providerConfigId` a caller gives, a template's preferred server, and the replay of a prepared record. Each admin page has two tabs, **Active** and **All**; disabled rows are under All.
 
 <Dev title="How active control is implemented">
 
@@ -248,9 +248,13 @@ The passwords of mail send and receive servers (in the platform's tables and the
 
 <Lead>
 
-Upgrading to the release that splits the platform's and the tenants' tables, the deploying application moves data with release scripts before and after the new jar starts (zingkey-hcm's are `Release-20261113/20261111-message-split-by-owner`).
+Two upgrades need the deploying application to run release scripts before and after the new jar starts; each has its own section below.
 
 </Lead>
+
+### Splitting the platform's and the tenants' tables
+
+Upgrading to the release that splits the platform's and the tenants' tables, the deploying application moves data with release scripts before and after the new jar starts (zingkey-hcm's are `Release-20261113/20261111-message-split-by-owner`).
 
 - **Before the new jar starts** (old jar stopped):
   - Create the five `Platform*` tables from their tenant tables, without `tenant_id`, and move the `-1` rows across with their ids. Templates move only for the codes that become the platform's; a `-1` row with any other code is the platform tenant's own tenant template and stays.
@@ -260,3 +264,12 @@ Upgrading to the release that splits the platform's and the tenants' tables, the
   - None of this can wait for the scanner: the new jar reads only the `Platform*` tables and replays a prepared record's server by `server_owner`, and while the SMS tables hold tenant rows the scanner's unique keys fail.
 - **After the new jar starts**: delete the tenants' templates that use a platform code, and `user.contact-reset`.
 - **Other changes**: password resets and the three security notices are sent with `PLATFORM` scope; the platform's pages are on the new models and a tenant's send log is `TenantMailSendRecord`, with role grants migrated to match; receiving no longer falls back to the platform's receive servers; the new property `softa.message.mail.block-private-tenant-hosts` (default true) is set to false where tenants' servers really are on an internal network.
+
+### SMS templates by country
+
+An SMS template gets a required country, `region_code`, and its unique key moves from `code` to (`code`, `region_code`); see [SMS templates](./sms#templates). zingkey-hcm's release scripts are `Release-20261211/20261204-sms-template-country`.
+
+- **Before the new jar starts**: add `region_code` to `sms_template` and fill the existing rows with the country they have been sent to (`SG` in zingkey-hcm). The new jar looks a template up by code and country, and the scanner makes the column NOT NULL, which rows without a value would fail.
+- The old unique key `uk_sms_template_code` is dropped by the scanner where `scanner-scope` covers message-starter, and with the release elsewhere; until then a code cannot have a second country's row. Another country sent a code needs its row first.
+- Send records get a nullable `region_code`: written at acceptance, empty on older records, which parse their number again when prepared.
+- **Registered template ids**: `SmsTemplateProviderBinding` keeps only the registered template id; `region_code`, `priority` and `sign_name` are no longer read, and its three indexes become a unique (`template_id`, `provider_config_id`). An empty table needs nothing. With Aliyun Mainland or Tencent Cloud in use, before the new jar: point a binding limited to a country at that country's row; put the signature on the provider config's `senderId`, splitting a config used with several signatures into one per signature; priority is gone, the routes' order decides, and deactivating a row's id for a provider makes the row bypass it; keep one per row and provider, and delete those for other providers.
