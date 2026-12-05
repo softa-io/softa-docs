@@ -511,7 +511,7 @@ Every delegation of the tenant is seen with a permission of its own, also whatev
 
 Every notice goes over two channels, each on its own — one failing neither silences the other nor touches the action:
 
-- **Inbox**, always, pointing at the flow instance. A task to act on and a CC are told here too, though My Tasks lists them and the client counts them in its header: the inbox message says one arrived.
+- **Inbox**, always, pointing at the flow instance. A task to act on and a CC are told here too, though My Tasks lists them and the client counts them in its header: the inbox message says one arrived. All but an approval's failure are also pushed to the recipient's phones, where the application sends pushes. A lock screen shows one line of title, so the push says only what happened on top ("Pending approval") and the instance's title in its body, followed by the comment or reason when there is one; the inbox message's own title stays "Pending approval: <instance title>".
 - **Email**, on a flow whose `emailNotification` is not turned off: to each recipient's account email (a recipient without one is skipped), worded by the tenant's mail template of the notice's code (see [Email](../message/email)). flow-starter ships no mail templates: a tenant without a template of the code gets no email, and the failure is logged.
 
 | Event | Told | Inbox | Mail template |
