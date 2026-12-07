@@ -53,7 +53,7 @@ export default async function DocsLayout({ children, params }: LayoutProps) {
     <Navbar
       logo={
         <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <img src="/icon.png" alt="Softa" width={28} height={28} />
+          <img src="/icon.svg" alt="Softa" width={28} height={28} />
           <strong>Softa</strong>
         </span>
       }

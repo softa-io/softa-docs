@@ -15,10 +15,17 @@ export const metadata: Metadata = {
   },
   description: 'Metadata-driven application development framework',
   metadataBase: new URL('https://softa.io'),
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: '48x48' },
+      { url: '/icon.svg', type: 'image/svg+xml' }
+    ],
+    apple: '/apple-touch-icon.png'
+  },
   openGraph: {
     siteName: 'Softa',
     type: 'website',
-    images: ['/logo.png']
+    images: [{ url: '/og.png', width: 1200, height: 630, alt: 'Softa' }]
   },
   twitter: {
     card: 'summary_large_image'
