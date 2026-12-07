@@ -1,30 +1,53 @@
 {
   "hero": {
-    "badge": "企业应用开发提速 10×，内置治理能力",
-    "h1": "构建企业应用",
-    "h2": "10× 高效开发",
-    "lead": "一个元数据驱动的平台：自动生成安全的 OpenAPI 与流程，同时从设计上内置 ABAC、审计与版本控制。",
-    "primaryCta": "阅读文档",
-    "secondaryCta": "查看 GitHub",
-    "assurances": [
-      { "label": "减少 80% 样板代码" },
-      { "label": "内置 AI 能力" },
-      { "label": "SOC 就绪的安全体系" }
+    "h1": "放进一份元数据，",
+    "h2": "产出一整套企业系统。",
+    "lead": "Softa 把模型变成表单、OpenAPI 和审批流程，整条产线都建在权限、审计与版本控制的底座之上。",
+    "primaryCta": "快速开始 →",
+    "demoCta": "看看产线怎么转 ↓"
+  },
+  "factory": {
+    "aria": "Softa 产线示意：元数据进入机器，经过 UI、API、流程三个工位，产出可运行的系统，底座是治理能力",
+    "foundation": "治理底座   ABAC 权限 · 审计 · 版本控制 · 多租户 · 多数据库 · 多语言",
+    "metadata": "元数据",
+    "modelTagline": "一次建模",
+    "output": ["可运行", "的系统"],
+    "stations": { "ui": "UI 视图", "api": "OpenAPI", "flow": "审批流程" },
+    "formLabels": ["申请人", "金额", "日期"],
+    "flowNodes": ["提交", "主管", "财务", "通过"],
+    "moreEndpoints": "+26 …"
+  },
+  "demo": {
+    "eyebrow": "产线实拍",
+    "title": "写下一个模型，",
+    "titleEm": "剩下的 Softa 生成。",
+    "desc": "下面是一个报销单模型。每写一个字段，表单、列表、接口和流程就同步更新一次。",
+    "file": "expense / Expense.java",
+    "replay": "↻ 重播",
+    "cards": { "form": "表单视图", "table": "列表视图", "api": "OPENAPI", "flow": "审批流程" },
+    "updated": "● 已更新",
+    "waitingField": "等待字段…",
+    "waitingModel": "等待模型…",
+    "waitingStatus": "等待状态字段…",
+    "modelName": "报销单",
+    "fields": [
+      { "name": "employeeId", "label": "申请人", "sample": "王小明", "rows": ["王小明", "李娜", "陈默"] },
+      { "name": "amount", "label": "金额", "sample": "¥ 1,280.00", "rows": ["1,280.00", "436.50", "2,050.00"] },
+      { "name": "spendDate", "label": "日期", "sample": "2026-12-07", "rows": ["12-07", "12-05", "12-02"] },
+      { "name": "status", "label": "状态", "sample": "审批中", "rows": ["审批中", "已通过", "草稿"] }
     ],
-    "quickTitle": "快速入口",
-    "quickLinks": [
-      { "title": "快速入门", "href": "/docs/start/quickStart" },
-      { "title": "核心特性", "href": "/docs/features" },
-      { "title": "架构设计", "href": "/docs/arch" },
-      { "title": "OpenAPI", "href": "https://api-cn.softa.io", "external": true }
-    ],
-    "previewEyebrow": "能力预览",
-    "previewTitle": "从元数据到 UI 与 API",
-    "previewDesc": "一次建模，统一生成 UI、API 与自动化，并以安全与演进治理作为底层护栏。",
-    "diagramRows": [
-      { "from": "元数据", "to": "UI / API" },
-      { "from": "流程 / AI", "to": "治理" }
-    ]
+    "flowNodes": ["草稿", "主管审批", "财务复核", "已通过"],
+    "flowRule": "when amount > 5,000 → 追加 CFO 审批",
+    "moreEndpoints": "… 另外 26 个",
+    "done": "// 就这些。",
+    "status": {
+      "api": "✓ 30 个标准接口",
+      "view": "✓ 表单 + 列表视图",
+      "flow": "✓ 审批流程",
+      "abac": "✓ ABAC 策略已挂载",
+      "audit": "✓ 变更审计"
+    },
+    "afterCta": "5 分钟跑通快速开始 →"
   },
   "features": {
     "title": "强大能力，为真实系统而生",
@@ -38,33 +61,6 @@
       { "icon": "i18n", "title": "多语言支持", "desc": "界面/消息/数据多语言，面向全球团队与产品。" },
       { "icon": "database", "title": "多数据库", "desc": "支持主流关系型数据库，并提供数据库方言抽象。" },
       { "icon": "tenant", "title": "多租户架构", "desc": "支持多租户共享 Schema，专为标准化 SaaS 场景设计。" }
-    ]
-  },
-  "workflow": {
-    "title": "工作方式",
-    "subtitle": "用一套简单闭环，让系统在增长中保持一致与可控。",
-    "steps": [
-      { "title": "业务建模", "desc": "以统一元数据描述数据、字段与约束，形成系统语义底座。" },
-      { "title": "交付系统", "desc": "统一生成 UI 与 API，并组合流程与自动化快速落地业务。" },
-      { "title": "稳定演进", "desc": "版本化与多环境发布，配合治理机制，让变更可追溯可控。" }
-    ]
-  },
-  "values": {
-    "title": "端到端交付核心价值",
-    "subtitle": "用统一抽象替代重复开发，把时间花在业务与结果上。",
-    "items": [
-      { "title": "标准 OpenAPI", "desc": "AI 可理解的 API，完整 Swagger 文档，易于集成与使用。" },
-      { "title": "安全与隐私保护", "desc": "企业级安全控制与权限治理，确保数据安全无虞。" },
-      { "title": "灵活可扩展", "desc": "元数据驱动架构，轻松适应业务变化，持续演进。" }
-    ]
-  },
-  "principles": {
-    "title": "我们的核心原则",
-    "items": [
-      { "icon": "security", "title": "安全", "desc": "企业级安全标准，保护你的每一份数据。" },
-      { "icon": "integration", "title": "专业", "desc": "专业工程实践，提供稳定可预期的生产质量。" },
-      { "icon": "metadata", "title": "严谨", "desc": "结构化设计与治理，确保复杂系统可控可维护。" },
-      { "icon": "timeline", "title": "可持续演化", "desc": "持续迭代优化，与业务一起长期成长。" }
     ]
   },
   "closing": {

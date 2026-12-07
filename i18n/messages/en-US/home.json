@@ -1,30 +1,53 @@
 {
   "hero": {
-    "badge": "Build Enterprise Apps 10× Faster with Governance Built‑in",
-    "h1": "Build enterprise apps",
-    "h2": "10× Faster Development",
-    "lead": "A metadata-driven platform that generates secure OpenAPI, and workflow—while keeping ABAC, audit, and version control by design.",
-    "primaryCta": "Read the docs",
-    "secondaryCta": "View GitHub",
-    "assurances": [
-      { "label": "80% less boilerplate" },
-      { "label": "Built-in AI capabilities" },
-      { "label": "SOC-ready security" }
+    "h1": "Feed in one metadata model,",
+    "h2": "get a whole enterprise system.",
+    "lead": "Softa turns a model into forms, OpenAPI and approval flows, and the whole line runs on a foundation of permissions, audit and version control.",
+    "primaryCta": "Get started →",
+    "demoCta": "See the line run ↓"
+  },
+  "factory": {
+    "aria": "Softa production line: metadata enters a machine, passes the UI, API and flow stations, and comes out as a running system, all on a governance foundation",
+    "foundation": "Governance   ABAC · Audit · Versioning · Multi-tenancy · Multi-database · i18n",
+    "metadata": "Metadata",
+    "modelTagline": "Model once",
+    "output": ["Running", "system"],
+    "stations": { "ui": "UI views", "api": "OpenAPI", "flow": "Approvals" },
+    "formLabels": ["Applicant", "Amount", "Date"],
+    "flowNodes": ["Submit", "Manager", "Finance", "Done"],
+    "moreEndpoints": "+26 …"
+  },
+  "demo": {
+    "eyebrow": "Live from the line",
+    "title": "Write one model,",
+    "titleEm": "Softa generates the rest.",
+    "desc": "Here is an expense model. Every field you add updates the form, the list, the API and the flow at once.",
+    "file": "expense / Expense.java",
+    "replay": "↻ Replay",
+    "cards": { "form": "FORM VIEW", "table": "LIST VIEW", "api": "OPENAPI", "flow": "APPROVAL FLOW" },
+    "updated": "● Updated",
+    "waitingField": "Waiting for fields…",
+    "waitingModel": "Waiting for the model…",
+    "waitingStatus": "Waiting for a status field…",
+    "modelName": "Expense",
+    "fields": [
+      { "name": "employeeId", "label": "Applicant", "sample": "Alex Wang", "rows": ["Alex Wang", "Lina Li", "Mo Chen"] },
+      { "name": "amount", "label": "Amount", "sample": "$ 1,280.00", "rows": ["1,280.00", "436.50", "2,050.00"] },
+      { "name": "spendDate", "label": "Date", "sample": "2026-12-07", "rows": ["12-07", "12-05", "12-02"] },
+      { "name": "status", "label": "Status", "sample": "Pending", "rows": ["Pending", "Approved", "Draft"] }
     ],
-    "quickTitle": "Quick links",
-    "quickLinks": [
-      { "title": "Quick Start", "href": "/docs/start/quickStart" },
-      { "title": "Features", "href": "/docs/features" },
-      { "title": "Architecture", "href": "/docs/arch" },
-      { "title": "OpenAPI", "href": "https://api.softa.io", "external": true }
-    ],
-    "previewEyebrow": "Product preview",
-    "previewTitle": "From metadata to UI & APIs",
-    "previewDesc": "Model once, ship consistent UI, API, and automation—with guardrails for security and evolution.",
-    "diagramRows": [
-      { "from": "Metadata", "to": "UI / API" },
-      { "from": "Flow / AI", "to": "Governance" }
-    ]
+    "flowNodes": ["Draft", "Manager review", "Finance check", "Approved"],
+    "flowRule": "when amount > 5,000 → add CFO approval",
+    "moreEndpoints": "… 26 more",
+    "done": "// That's it.",
+    "status": {
+      "api": "✓ 30 standard endpoints",
+      "view": "✓ Form + list views",
+      "flow": "✓ Approval flow",
+      "abac": "✓ ABAC policy attached",
+      "audit": "✓ Change audit"
+    },
+    "afterCta": "Run the 5-minute quick start →"
   },
   "features": {
     "title": "Powerful capabilities, built for real systems",
@@ -38,33 +61,6 @@
       { "icon": "i18n", "title": "Internationalization", "desc": "Localize UI/messages/data to support global teams and products." },
       { "icon": "database", "title": "Multi-database", "desc": "Works with mainstream relational databases via dialect abstraction." },
       { "icon": "tenant", "title": "Multi-tenancy", "desc": "Standardized SaaS-ready multi-tenant architecture for shared schema scenarios." }
-    ]
-  },
-  "workflow": {
-    "title": "How it works",
-    "subtitle": "A simple loop that keeps enterprise systems consistent as they grow.",
-    "steps": [
-      { "title": "Model the business", "desc": "Describe data, fields, and constraints with a unified metadata layer." },
-      { "title": "Ship the system", "desc": "Generate consistent UI and APIs, then integrate workflows and automations." },
-      { "title": "Evolve with confidence", "desc": "Version and publish changes across environments with governance in place." }
-    ]
-  },
-  "values": {
-    "title": "Core value, end to end",
-    "subtitle": "Reduce repeated plumbing and focus on business outcomes—without compromising governance.",
-    "items": [
-      { "title": "Standard OpenAPI", "desc": "AI-understandable APIs with complete Swagger documentation for easy integrations." },
-      { "title": "Security & privacy", "desc": "Enterprise-grade controls, fine-grained permissions, and strong data protection." },
-      { "title": "Flexibility at scale", "desc": "Metadata-driven architecture adapts to change and evolves safely over time." }
-    ]
-  },
-  "principles": {
-    "title": "Principles we build by",
-    "items": [
-      { "icon": "security", "title": "Safety", "desc": "Enterprise security standards to protect every piece of your data." },
-      { "icon": "integration", "title": "Professionalism", "desc": "Quality-first engineering for predictable outcomes in production." },
-      { "icon": "metadata", "title": "Governance", "desc": "Rigorous design and governance to keep complexity under control." },
-      { "icon": "timeline", "title": "Sustainable evolution", "desc": "Continuous iteration without breaking the system’s long-term maintainability." }
     ]
   },
   "closing": {
