@@ -67,7 +67,7 @@ export function NotFoundView({
               href={siteHomeHref}
               className="x:inline-flex x:items-center x:gap-3 x:text-sm x:font-semibold x:text-slate-800 x:no-underline x:dark:text-slate-100"
             >
-              <img src="/icon.png" alt="Softa" width={28} height={28} />
+              <img src="/icon.svg" alt="Softa" width={28} height={28} />
               <span>Softa</span>
             </Link>
           </div>
