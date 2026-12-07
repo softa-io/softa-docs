@@ -427,3 +427,66 @@ h1 + .sd-lead {
 .sd-figure .pill.off text { fill: var(--sd-muted); }
 .sd-figure .xmark { fill: none; stroke: var(--sd-bad); stroke-width: 2.6; stroke-linecap: round; }
 .sd-figure .mono { fill: var(--sd-muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; }
+
+/* --------------------------------------------------------------------------
+   Homepage (components/Home.tsx + components/home/*): the "production line"
+   palette. The hero illustration, the demo section and the navbar tint all
+   read these tokens, so light / dark mode is handled here in one place.
+   -------------------------------------------------------------------------- */
+
+:root {
+  --softa-sky1: #dce7ff;
+  --softa-sky2: #f6f8ff;
+  --softa-ink: #141631;
+  --softa-muted: #565b7a;
+  --softa-base: #272c63; /* governance slab = demo section */
+  --softa-base-ink: #e9eaff;
+  --softa-base-muted: #a9adda;
+  --softa-machine: #ffffff;
+  --softa-machine-panel: #f3f4fb;
+  --softa-scene-label: #565b7a; /* labels printed on the (always light) machine panels */
+  --softa-accent: #6d5bf7;
+  --softa-accent2: #ff8a4c;
+  --softa-belt: #3b3f52;
+  --softa-light: #f6f8ff;
+  --softa-card: #ffffff;
+  --softa-cloud: rgba(255, 255, 255, 0.75);
+}
+
+.dark {
+  --softa-sky1: #0c1030;
+  --softa-sky2: #151a3e;
+  --softa-ink: #ecedfb;
+  --softa-muted: #a3a7c9;
+  --softa-base: #2b3172;
+  --softa-machine: #e6e8f5;
+  --softa-belt: #2a2d3d;
+  --softa-light: #0e1024;
+  --softa-card: #171a33;
+  --softa-cloud: rgba(255, 255, 255, 0.05);
+}
+
+/* The homepage tells the navbar which section is under it (`data-home-nav`
+   on <html>, set in Home.tsx) and the navbar takes that section's colour. */
+html[data-home-nav] .nextra-navbar {
+  transition: background-color 0.45s, color 0.45s;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-home-nav] .nextra-navbar-blur {
+  display: none;
+}
+html[data-home-nav='sky'] .nextra-navbar {
+  background-color: var(--softa-sky1) !important;
+}
+html[data-home-nav='base'] .nextra-navbar {
+  background-color: var(--softa-base) !important;
+  color: var(--softa-base-ink);
+}
+html[data-home-nav='base'] .nextra-navbar nav a {
+  color: var(--softa-base-ink);
+}
+html[data-home-nav='light'] .nextra-navbar {
+  background-color: var(--softa-light) !important;
+  box-shadow: 0 1px 0 var(--nextra-border-color);
+}

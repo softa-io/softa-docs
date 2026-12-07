@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useEffect, useRef, type RefObject } from 'react'
 import { getHomeMessages } from '../i18n/get-messages'
 import {
   getLocaleRootPath,
@@ -8,6 +9,8 @@ import {
   type Locale
 } from '../i18n/routing'
 import styles from './Home.module.css'
+import { FactoryScene } from './home/FactoryScene'
+import { LiveDemo } from './home/LiveDemo'
 
 function Icon({ name }: { name: string }) {
   const common = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none' as const }
@@ -89,102 +92,99 @@ function Icon({ name }: { name: string }) {
   }
 }
 
+/** Section colour the navbar should take while that section is under it (see `style.css`). */
+type NavTone = 'sky' | 'base' | 'light'
+
+function useNavTone(sections: RefObject<HTMLElement | null>[]) {
+  useEffect(() => {
+    const root = document.documentElement
+    const update = () => {
+      const navBottom = document.querySelector('.nextra-navbar')?.getBoundingClientRect().bottom ?? 64
+      for (const ref of sections) {
+        const el = ref.current
+        if (!el) continue
+        const r = el.getBoundingClientRect()
+        if (r.top <= navBottom && r.bottom > navBottom) {
+          root.dataset.homeNav = el.dataset.nav as NavTone
+          return
+        }
+      }
+      delete root.dataset.homeNav
+    }
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    window.addEventListener('resize', update)
+    return () => {
+      window.removeEventListener('scroll', update)
+      window.removeEventListener('resize', update)
+      delete root.dataset.homeNav
+    }
+  }, [sections])
+}
+
 export default function Home({ locale }: { locale: Locale }) {
   const localePath = getLocaleRootPath(locale)
   const copy = getHomeMessages(locale)
-  const hero = copy.hero
   const prefixHref = (href: string) => prefixPathWithLocale(href, locale)
+  const quickStartHref = prefixHref('/docs/start/quickStart')
+
+  const heroRef = useRef<HTMLElement>(null)
+  const demoRef = useRef<HTMLElement>(null)
+  const featuresRef = useRef<HTMLElement>(null)
+  const sectionsRef = useRef([heroRef, demoRef, featuresRef])
+  useNavTone(sectionsRef.current)
 
   return (
     <div className={styles.page}>
-      <section className={styles.hero}>
-        <div className={styles.heroBg} aria-hidden="true" />
-        <div className={styles.container}>
-          <div className={styles.heroGrid}>
-            <div className={styles.heroCopy}>
-              <div className={styles.badge}>{hero.badge}</div>
-              <h1 className={styles.h1}>
-                <span className={styles.h1Line}>{hero.h1}</span>
-                <br />
-                <span className={styles.h1Em}>{hero.h2}</span>
-              </h1>
-              <p className={styles.lead}>{hero.lead}</p>
+      {/* 1. Hero: the production line */}
+      <section ref={heroRef} data-nav="sky" className={styles.hero}>
+        <div className={styles.cloud} style={{ top: 40, width: 120, height: 26, animationDuration: '70s', animationDelay: '-20s' }} aria-hidden="true" />
+        <div className={styles.cloud} style={{ top: 150, width: 80, height: 18, animationDuration: '95s', animationDelay: '-60s' }} aria-hidden="true" />
+        <div className={styles.cloud} style={{ top: 10, width: 160, height: 30, animationDuration: '120s', animationDelay: '-5s' }} aria-hidden="true" />
 
-              <div className={styles.ctaRow}>
-                <Link className={styles.primaryCta} href={`${localePath}/docs`}>
-                  {hero.primaryCta}
-                </Link>
-                <a
-                  className={styles.secondaryCta}
-                  href="https://github.com/softa-io/softa"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {hero.secondaryCta}
-                </a>
-              </div>
-
-              <div className={styles.pills}>
-                {hero.assurances.map(p => (
-                  <div key={p.label} className={styles.pill}>
-                    {p.label}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className={styles.heroPanel}>
-              <div className={styles.previewHeader}>
-                <div className={styles.previewEyebrow}>{hero.previewEyebrow}</div>
-                <div className={styles.previewTitle}>{hero.previewTitle}</div>
-                <div className={styles.previewDesc}>{hero.previewDesc}</div>
-              </div>
-
-              <div className={styles.bento}>
-                <div className={styles.bentoCard}>
-                  <div className={styles.bentoTitle}>{hero.quickTitle}</div>
-                  <div className={styles.quickGrid}>
-                    {hero.quickLinks.map(item => {
-                      if ('external' in item && item.external) {
-                        return (
-                          <a
-                            key={item.title}
-                            className={styles.quickCard}
-                            href={item.href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            <div className={styles.quickCardTitle}>{item.title}</div>
-                            <div className={styles.quickCardMeta}>↗</div>
-                          </a>
-                        )
-                      }
-                      return (
-                        <Link key={item.title} className={styles.quickCard} href={prefixHref(item.href)}>
-                          <div className={styles.quickCardTitle}>{item.title}</div>
-                          <div className={styles.quickCardMeta}>→</div>
-                        </Link>
-                      )
-                    })}
-                  </div>
-                </div>
-
-                <div className={styles.bentoCardAccent} aria-hidden="true">
-                  {hero.diagramRows.map(row => (
-                    <div key={`${row.from}-${row.to}`} className={styles.diagramRow}>
-                      <div className={styles.diagramNode}>{row.from}</div>
-                      <div className={styles.diagramArrow} />
-                      <div className={styles.diagramNode}>{row.to}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+        <div className={styles.heroCopy}>
+          <h1 className={styles.h1}>
+            {copy.hero.h1}
+            <br />
+            <span className={styles.h1Em}>{copy.hero.h2}</span>
+          </h1>
+          <p className={styles.lead}>{copy.hero.lead}</p>
+          <div className={styles.ctaRow}>
+            <Link className={styles.primaryCta} href={quickStartHref}>
+              {copy.hero.primaryCta}
+            </Link>
+            <a className={styles.secondaryCta} href="#demo">
+              {copy.hero.demoCta}
+            </a>
           </div>
+        </div>
+
+        <div className={styles.scene}>
+          <FactoryScene copy={copy.factory} />
         </div>
       </section>
 
-      <section className={styles.section}>
+      {/* 2. What actually comes out of the line */}
+      <section ref={demoRef} data-nav="base" id="demo" className={styles.demo}>
+        <header className={styles.demoHead}>
+          <div className={styles.eyebrow}>{copy.demo.eyebrow}</div>
+          <h2 className={styles.demoTitle}>
+            {copy.demo.title}
+            <br />
+            <span className={styles.underline}>{copy.demo.titleEm}</span>
+          </h2>
+          <p className={styles.demoDesc}>{copy.demo.desc}</p>
+        </header>
+        <div className={styles.demoWin}>
+          <LiveDemo copy={copy.demo} />
+        </div>
+        <div className={styles.demoAfter}>
+          <Link href={quickStartHref}>{copy.demo.afterCta}</Link>
+        </div>
+      </section>
+
+      {/* 3. Capabilities + closing call to action */}
+      <section ref={featuresRef} data-nav="light" className={styles.features}>
         <div className={styles.container}>
           <header className={styles.sectionHeader}>
             <h2 className={styles.h2}>{copy.features.title}</h2>
@@ -202,106 +202,37 @@ export default function Home({ locale }: { locale: Locale }) {
               </div>
             ))}
           </div>
-        </div>
-      </section>
-
-      <section className={styles.sectionAltTight}>
-        <div className={styles.container}>
-          <header className={styles.sectionHeader}>
-            <h2 className={styles.h2}>{copy.workflow.title}</h2>
-            <p className={styles.sub}>{copy.workflow.subtitle}</p>
-          </header>
-
-          <div className={styles.stepGrid}>
-            {copy.workflow.steps.map(step => (
-              <div key={step.title} className={styles.stepCard}>
-                <div className={styles.stepTitle}>{step.title}</div>
-                <div className={styles.stepDesc}>{step.desc}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className={styles.sectionAlt}>
-        <div className={styles.container}>
-          <header className={styles.sectionHeader}>
-            <h2 className={styles.h2}>{copy.values.title}</h2>
-            <p className={styles.sub}>{copy.values.subtitle}</p>
-          </header>
-
-          <div className={styles.valueGrid}>
-            {copy.values.items.map(v => (
-              <div key={v.title} className={styles.valueCard}>
-                <div className={styles.valueTitle}>{v.title}</div>
-                <div className={styles.valueDesc}>{v.desc}</div>
-              </div>
-            ))}
-          </div>
-
-          <header className={styles.sectionHeaderTight}>
-            <h2 className={styles.h2Small}>{copy.principles.title}</h2>
-          </header>
-
-          <div className={styles.principleGrid}>
-            {copy.principles.items.map(p => (
-              <div key={p.title} className={styles.principleCard}>
-                <div className={styles.principleHead}>
-                  <div className={styles.principleIcon} aria-hidden="true">
-                    <Icon name={p.icon} />
-                  </div>
-                  <div className={styles.principleTitle}>{p.title}</div>
-                </div>
-                <div className={styles.principleDesc}>{p.desc}</div>
-              </div>
-            ))}
-          </div>
 
           <div className={styles.closing}>
-            <div className={styles.closingLeft}>
-              <div className={styles.closingTitle}>{copy.closing.title}</div>
-              <div className={styles.closingDesc}>{copy.closing.desc}</div>
-              <div className={styles.closingCtas}>
-                <Link className={styles.primaryCta} href={`${localePath}/docs`}>
-                  {copy.closing.primaryCta}
-                </Link>
-                <a
-                  className={styles.secondaryCta}
-                  href="https://github.com/softa-io/softa"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {copy.closing.secondaryCta}
-                </a>
-              </div>
+            <h2 className={styles.h2}>{copy.closing.title}</h2>
+            <p className={styles.sub}>{copy.closing.desc}</p>
+            <div className={styles.ctaRow}>
+              <Link className={styles.primaryCta} href={`${localePath}/docs`}>
+                {copy.closing.primaryCta}
+              </Link>
+              <a
+                className={styles.secondaryCta}
+                href="https://github.com/softa-io/softa"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {copy.closing.secondaryCta}
+              </a>
             </div>
-            <div className={styles.closingLinks}>
-              <div className={styles.closingLinksTitle}>{copy.closing.linksTitle}</div>
-              <div className={styles.closingLinksGrid}>
-                {copy.closing.links.map(item => {
-                  if ('external' in item && item.external) {
-                    return (
-                      <a
-                        key={item.title}
-                        className={styles.closingLink}
-                        href={item.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        <span className={styles.closingLinkTitle}>{item.title}</span>
-                        <span className={styles.closingLinkMeta}>↗</span>
-                      </a>
-                    )
-                  }
-                  return (
-                    <Link key={item.title} className={styles.closingLink} href={prefixHref(item.href)}>
-                      <span className={styles.closingLinkTitle}>{item.title}</span>
-                      <span className={styles.closingLinkMeta}>→</span>
-                    </Link>
-                  )
-                })}
-              </div>
-            </div>
+            <nav className={styles.closingLinks} aria-label={copy.closing.linksTitle}>
+              <span className={styles.closingLinksTitle}>{copy.closing.linksTitle}</span>
+              {copy.closing.links.map(item =>
+                'external' in item && item.external ? (
+                  <a key={item.title} href={item.href} target="_blank" rel="noopener noreferrer">
+                    {item.title} ↗
+                  </a>
+                ) : (
+                  <Link key={item.title} href={prefixHref(item.href)}>
+                    {item.title} →
+                  </Link>
+                )
+              )}
+            </nav>
           </div>
         </div>
       </section>
