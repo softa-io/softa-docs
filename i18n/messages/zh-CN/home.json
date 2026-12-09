@@ -1,27 +1,27 @@
 {
   "hero": {
-    "h1": "放进一份元数据，",
-    "h2": "产出一整套企业系统。",
-    "lead": "Softa 把模型变成表单、OpenAPI 和审批流程，整条产线都建在权限、审计与版本控制的底座之上。",
+    "h1": "从数据模型，",
+    "h2": "到可运行的企业应用。",
+    "lead": "Softa 以元数据驱动应用：基于数据模型提供表单视图、OpenAPI 接口与审批流程，并内置权限、审计与版本控制等治理能力。",
     "primaryCta": "快速开始 →",
-    "demoCta": "看看产线怎么转 ↓"
+    "demoCta": "观看演示 ↓"
   },
   "factory": {
-    "aria": "Softa 产线示意：元数据进入机器，经过 UI、API、流程三个工位，产出可运行的系统，底座是治理能力",
+    "aria": "Softa 示意图：数据模型经元数据引擎处理，依次提供 UI 视图、OpenAPI 接口与审批流程，成为可运行的应用；底层为治理能力。",
     "foundation": "治理底座   ABAC 权限 · 审计 · 版本控制 · 多租户 · 多数据库 · 多语言",
     "metadata": "元数据",
     "modelTagline": "一次建模",
-    "output": ["可运行", "的系统"],
+    "output": ["可运行", "的应用"],
     "stations": { "ui": "UI 视图", "api": "OpenAPI", "flow": "审批流程" },
     "formLabels": ["申请人", "金额", "日期"],
     "flowNodes": ["提交", "主管", "财务", "通过"],
     "moreEndpoints": "+26 …"
   },
   "demo": {
-    "eyebrow": "产线实拍",
-    "title": "写下一个模型，",
-    "titleEm": "剩下的 Softa 生成。",
-    "desc": "下面是一个报销单模型。每写一个字段，表单、列表、接口和流程就同步更新一次。",
+    "eyebrow": "实时演示",
+    "title": "定义一个模型，",
+    "titleEm": "即得视图、接口与流程。",
+    "desc": "以报销单模型为例：每声明一个字段，表单、列表、接口与流程即同步更新。",
     "file": "expense / Expense.java",
     "replay": "↻ 重播",
     "cards": { "form": "表单视图", "table": "列表视图", "api": "OPENAPI", "flow": "审批流程" },
@@ -38,8 +38,8 @@
     ],
     "flowNodes": ["草稿", "主管审批", "财务复核", "已通过"],
     "flowRule": "when amount > 5,000 → 追加 CFO 审批",
-    "moreEndpoints": "… 另外 26 个",
-    "done": "// 就这些。",
+    "moreEndpoints": "… 其余 26 个接口",
+    "done": "// 定义完成。",
     "status": {
       "api": "✓ 30 个标准接口",
       "view": "✓ 表单 + 列表视图",
@@ -47,30 +47,30 @@
       "abac": "✓ ABAC 策略已挂载",
       "audit": "✓ 变更审计"
     },
-    "afterCta": "5 分钟跑通快速开始 →"
+    "afterCta": "在本地运行 Softa →"
   },
   "features": {
-    "title": "强大能力，为真实系统而生",
-    "subtitle": "帮助你快速构建安全、可扩展的企业级应用，无需重复搭建平台能力。",
+    "title": "面向生产环境的企业级能力",
+    "subtitle": "快速构建安全、可扩展的企业级应用，无需重复建设平台能力。",
     "items": [
-      { "icon": "metadata", "title": "元数据驱动", "desc": "模型/字段/UI 等统一抽象，支持版本化与多环境发布。" },
+      { "icon": "metadata", "title": "元数据驱动", "desc": "模型、字段、UI 等统一抽象，支持版本化与多环境发布。" },
       { "icon": "flow", "title": "流程自动化", "desc": "自动化与审批流程、定时任务，内置 AI 集成与交互能力。" },
-      { "icon": "security", "title": "安全管控", "desc": "ABAC 细粒度权限，行级/字段级控制，加密与脱敏，审计友好。" },
+      { "icon": "security", "title": "安全管控", "desc": "ABAC 细粒度权限，行级与字段级控制，加密与脱敏，完整审计追溯。" },
       { "icon": "integration", "title": "数据集成", "desc": "可配置化集成、接口编排与常见认证，连接系统内外。" },
       { "icon": "timeline", "title": "时间轴模型", "desc": "按生效日期查询有效数据，支撑业务事件追踪。" },
-      { "icon": "i18n", "title": "多语言支持", "desc": "界面/消息/数据多语言，面向全球团队与产品。" },
-      { "icon": "database", "title": "多数据库", "desc": "支持主流关系型数据库，并提供数据库方言抽象。" },
+      { "icon": "i18n", "title": "多语言支持", "desc": "界面、消息与数据多语言，面向全球团队与产品。" },
+      { "icon": "database", "title": "多数据库", "desc": "支持主流关系型数据库，模型也可按场景存储到 Elasticsearch 或 Doris。" },
       { "icon": "tenant", "title": "多租户架构", "desc": "支持多租户共享 Schema，专为标准化 SaaS 场景设计。" }
     ]
   },
   "closing": {
-    "title": "准备好开始了吗？",
-    "desc": "加入社区，用 Softa 构建下一代企业级应用，体验元数据驱动的强大能力。",
+    "title": "开始使用 Softa",
+    "desc": "从文档开始，或在 GitHub 上参与社区共建。",
     "primaryCta": "阅读文档",
     "secondaryCta": "在 GitHub 上 Star",
     "linksTitle": "继续探索",
     "links": [
-      { "title": "快速入门", "href": "/docs/start/quickStart" },
+      { "title": "快速启动", "href": "/docs/start/quickStart" },
       { "title": "架构设计", "href": "/docs/arch" },
       { "title": "参与贡献", "href": "/docs/contribution" },
       { "title": "OpenAPI", "href": "https://api-cn.softa.io", "external": true }
