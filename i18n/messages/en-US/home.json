@@ -1,27 +1,27 @@
 {
   "hero": {
-    "h1": "Feed in one metadata model,",
-    "h2": "get a whole enterprise system.",
-    "lead": "Softa turns a model into forms, OpenAPI and approval flows, and the whole line runs on a foundation of permissions, audit and version control.",
+    "h1": "From one data model",
+    "h2": "to a running enterprise app.",
+    "lead": "Softa is metadata-driven: from your data model it provides form views, OpenAPI endpoints and approval flows, with permissions, audit and version control built in.",
     "primaryCta": "Get started →",
-    "demoCta": "See the line run ↓"
+    "demoCta": "Watch the demo ↓"
   },
   "factory": {
-    "aria": "Softa production line: metadata enters a machine, passes the UI, API and flow stations, and comes out as a running system, all on a governance foundation",
+    "aria": "Softa diagram: the metadata engine processes a data model and provides UI views, OpenAPI endpoints and approval flows, resulting in a running application on a governance foundation.",
     "foundation": "Governance   ABAC · Audit · Versioning · Multi-tenancy · Multi-database · i18n",
     "metadata": "Metadata",
     "modelTagline": "Model once",
-    "output": ["Running", "system"],
+    "output": ["Running", "app"],
     "stations": { "ui": "UI views", "api": "OpenAPI", "flow": "Approvals" },
     "formLabels": ["Applicant", "Amount", "Date"],
     "flowNodes": ["Submit", "Manager", "Finance", "Done"],
     "moreEndpoints": "+26 …"
   },
   "demo": {
-    "eyebrow": "Live from the line",
-    "title": "Write one model,",
-    "titleEm": "Softa generates the rest.",
-    "desc": "Here is an expense model. Every field you add updates the form, the list, the API and the flow at once.",
+    "eyebrow": "Live demo",
+    "title": "Define one model,",
+    "titleEm": "views, APIs and flows follow.",
+    "desc": "Take an expense model: each field you declare updates the form, the list, the API and the flow.",
     "file": "expense / Expense.java",
     "replay": "↻ Replay",
     "cards": { "form": "FORM VIEW", "table": "LIST VIEW", "api": "OPENAPI", "flow": "APPROVAL FLOW" },
@@ -39,7 +39,7 @@
     "flowNodes": ["Draft", "Manager review", "Finance check", "Approved"],
     "flowRule": "when amount > 5,000 → add CFO approval",
     "moreEndpoints": "… 26 more",
-    "done": "// That's it.",
+    "done": "// Model defined.",
     "status": {
       "api": "✓ 30 standard endpoints",
       "view": "✓ Form + list views",
@@ -47,25 +47,25 @@
       "abac": "✓ ABAC policy attached",
       "audit": "✓ Change audit"
     },
-    "afterCta": "Run the 5-minute quick start →"
+    "afterCta": "Run Softa locally →"
   },
   "features": {
-    "title": "Powerful capabilities, built for real systems",
-    "subtitle": "Everything you need to ship secure, scalable enterprise software—without reinventing the platform.",
+    "title": "Enterprise capabilities, ready for production",
+    "subtitle": "Build secure, scalable enterprise software without rebuilding platform capabilities.",
     "items": [
-      { "icon": "metadata", "title": "Metadata-driven", "desc": "Unified model/field/UI abstractions with versioning and multi‑env publishing." },
+      { "icon": "metadata", "title": "Metadata-driven", "desc": "Unified model, field and UI abstractions with versioning and multi‑env publishing." },
       { "icon": "flow", "title": "Flow automation", "desc": "Approvals, schedules, and AI-assisted operations as first-class building blocks." },
-      { "icon": "security", "title": "Security control", "desc": "ABAC, row/field level security, encryption & masking, audit-friendly by default." },
+      { "icon": "security", "title": "Security control", "desc": "ABAC, row- and field-level security, encryption & masking, with a full audit trail." },
       { "icon": "integration", "title": "Data integration", "desc": "Configurable integrations, API orchestration, and common authentication patterns." },
       { "icon": "timeline", "title": "Timeline model", "desc": "Query effective data by date and track business events consistently." },
-      { "icon": "i18n", "title": "Internationalization", "desc": "Localize UI/messages/data to support global teams and products." },
-      { "icon": "database", "title": "Multi-database", "desc": "Works with mainstream relational databases via dialect abstraction." },
+      { "icon": "i18n", "title": "Internationalization", "desc": "Localize UI, messages and data to support global teams and products." },
+      { "icon": "database", "title": "Multi-database", "desc": "Works with mainstream relational databases; models can also be stored in Elasticsearch or Doris." },
       { "icon": "tenant", "title": "Multi-tenancy", "desc": "Standardized SaaS-ready multi-tenant architecture for shared schema scenarios." }
     ]
   },
   "closing": {
-    "title": "Ready to start?",
-    "desc": "Join the community and build the next generation of enterprise applications with Softa.",
+    "title": "Get started with Softa",
+    "desc": "Start with the docs, or join the community on GitHub.",
     "primaryCta": "Read the docs",
     "secondaryCta": "Star on GitHub",
     "linksTitle": "Explore",
