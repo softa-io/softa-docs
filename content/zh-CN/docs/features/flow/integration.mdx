@@ -183,7 +183,7 @@ seed-starter 以 `SeedFileLoadedEvent` 公布某个文件写入的行，`SeedFlo
 
 **组织与通讯录**
 
-- 确认组织遵循默认的 HR 约定，否则提供自己的 `OrganizationService`——同时实现 `getUnusableAccounts`，否则每个账号都视为能使用；以及 `getRoleNames`，否则转给角色（`AssignToRole`）的步骤只能按 id 和编码称呼这些角色
+- 确认组织遵循默认的 HR 约定，否则提供自己的 `OrganizationService`——同时实现 `getUnusableAccounts`（选人和动作对象的检查用它，找审批人不用），否则每个账号都视为能使用；以及 `getRoleNames`，否则转给角色（`AssignToRole`）的步骤只能按 id 和编码称呼这些角色
 - 把 `softa.flow.org.directory-model` 指向一个只放通讯录字段的员工投影模型，并给每个角色配上它的范围——没有范围的角色在选择框里找不到任何人；使用自己的 `OrganizationService` 的应用要实现五个通讯录方法，否则选择框找不到任何人
 
 **权限**
