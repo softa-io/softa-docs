@@ -36,7 +36,7 @@ The table gives the terms the Flow pages use and their names in the code; the su
 | Directory | `softa.flow.org.directory-model` | The model the people pickers search — transfer, CC, delegate, filter by submitter — within the caller's own data scope |
 | Submitter | the record's and the task's `submitterId`, the instance's `initiatorId` | The account that pressed Submit — possibly HR submitting on an employee's behalf. Only they withdraw, urge, or take back a failed approval |
 | Employee | the handler's `subject()` (default `employeeId`), the instance's `subjectId` | The employee the record is about; approvers are found from them — their supervisor, their department. Not "applicant": on documents HR raises (a salary adjustment, a transfer) the employee applied for nothing |
-| Approver | a login account id | Someone the current step found; they need an account that signs in |
+| Approver | a login account id | Someone the current step found: any login account, whatever its status |
 | CC recipient | a CC task (`taskType` `Cc`) | Someone an approver copied, or a CC rule did |
 | Participant | `FlowParticipants` | The submitter and everyone the instance gave a task: they see the instance without any grant and comment while it runs. An administrator's actions make nobody a participant |
 | Delegation rule, delegate | `FlowDelegation` | Within its period, routes the tasks arriving for an approver to the delegate; tasks already waiting stay where they are |
@@ -46,7 +46,7 @@ The table gives the terms the Flow pages use and their names in the code; the su
 | Fill-in step | `fillIn` on the task | A step with required fields: its approver's button reads Submit (still recorded as an approval), and it cannot be batch-processed |
 | Take back | `takesBack` | After an approval failed, its submitter takes the record back to draft, whatever the withdraw policy |
 | Run again | `RETRY`, `retryAfterNodeId` | An administrator carries an instance that failed after an approval on from the approval step before the failure |
-| Assign to role | `AssignToRole` | A step that finds nobody goes to those who can act in the chosen roles; any one of them decides |
+| Assign to role | `AssignToRole` | A step that finds nobody goes to the holders of the chosen roles; any one of them decides |
 | Summary | `summary` | The handler's one-line description (at most 256 characters), copied onto the instance and its tasks at submission |
 | Approval lock | `ApprovalLockValidator` | The write check that freezes a non-draft record and the lines it owns |
 | Approval handler | `ModelApprovalHandler` | What a business module implements for each approval model — see [Integration](./integration) |
@@ -132,10 +132,10 @@ Left to right is what the step does, in order. Two cases need nobody to wait for
 
 </FlowFigure>
 
-1. **Find approvers**: the people each group names or finds make one pool, each once; accounts that cannot sign in are dropped silently, and a supervisor or department head who cannot approve passes the step up. See [Approver Resolution](./approval#approver-resolution).
-2. **Nobody found**: the step's strategy decides — `Error` (the default), `AutoApprove` (recorded as `Auto-approved (no approver)`), or `AssignToRole` (those who can act in the roles, any one deciding; a submitter or employee among them is an approver like any other; votes are counted on). A step that only names its people stops with an error whatever it holds.
+1. **Find approvers**: the people each group names or finds make one pool, each once; whoever is found is the approver, whatever their account's status, and nothing goes up. See [Approver Resolution](./approval#approver-resolution).
+2. **Nobody found**: the step's strategy decides — `Error` (the default), `AutoApprove` (recorded as `Auto-approved (no approver)`), or `AssignToRole` (the roles' holders, any one deciding; a submitter or employee among them is an approver like any other; votes are counted on). A step that only names its people always finds them.
 3. **Count votes**: the vote threshold gives how many must approve, capped by the approvers the step has. See [Vote threshold](./approval#vote-threshold).
-4. **Apply delegation**: an approver with a delegation rule in force has the task go to the delegate, the votes unchanged; not when the delegate cannot act or is already on the step.
+4. **Apply delegation**: an approver with a delegation rule in force has the task go to the delegate, the votes unchanged; not when the delegate is already on the step. The delegate's account status is not looked at.
 5. **Submitter and dedup**: a submitter among the approvers is counted as approved under the flow's "when the submitter is an approver" setting (the employee is not, when someone else submitted); someone who approved an earlier step is, under approver dedup. See [Auto-approval](./approval#auto-approval).
 6. **Create tasks**: the approvers yet to act get tasks and notices, and the instance waits.
 
@@ -150,7 +150,7 @@ The table lists the known limitations and what to do about each — the small er
 | Topic | Today | Suggestion |
 |---|---|---|
 | Sensitive fields are not routing variables | Encrypted or masked fields are not handed to the flow, so edge rules cannot read them, through a relation either | To branch on one, have the approval handler work out a non-sensitive value and add it to the routing variables (see [Routing variables](./integration#routing-variables)) |
-| Accounts that stop working | Tasks already assigned to someone who later leaves or is frozen are not moved; a delegate who later cannot act makes the delegation lapse, recorded in the trace only, with no notice | An administrator reassigns them |
+| Approvers whose account cannot act | Finding approvers does not look at account status: someone not activated, frozen or gone still gets the task, and a delegation whose delegate can no longer act still applies; the task waits on them, never moved, approved or invited for automatically | An administrator reassigns them |
 | Revisions published earlier | They keep running and are refused only when published again: an approval flow still holding nodes other than people and routes runs them, a failure there fails the approval (the approval kept), and running it again may resend an email or webhook sent before the failure; a cron whose second field is not a single value keeps its schedule | After upgrading, find such flows; before publishing again, remove those nodes and move what an approval's outcome should set off into an automation flow started by the approval's result; make the cron fire at most once a minute |
 | No list snapshot on older approvals | The employee, department, effective date, record number and summary are copied onto the instance and its tasks at submission, so only approvals submitted since have them; an approval without a department is invisible to an administrator scoped by department | The deploying application's release script backfills them |
 | Small error and wording gaps | A submit condition that cannot be evaluated at run time (comparing text with a number), and a branch error on a revision published before the checks, return a system error with the reason only in the log; the missing-comment refusal for reject and return names the node id, not its label; withdrawing through the record endpoint (`POST /{Model}/withdraw`) does not limit the comment to 256 characters; the designer's node expression control still shows the placeholder `{{ amount > 1000 }}` (the same result as without braces, only unlike the edge's) | Not scheduled |
@@ -196,12 +196,12 @@ Design cases as combinations of status × role × configuration; each point belo
 
 ### Finding approvers
 
-- The N-th supervisor, from the employee or from the submitter (they differ when HR submits on someone's behalf); a level who cannot approve passes the step to the first one above who can.
-- A missing department head, or one who cannot approve, defers to the parent department's; by role, by position, department members.
-- An account that cannot sign in (none, not activated, invitation not accepted, frozen, left) counts as nobody; the three strategies when nobody is found: error, auto-approve, assign to role.
-- A step that only names its people stops with an error when none of them can act.
+- The N-th supervisor, from the employee or from the submitter (they differ when HR submits on someone's behalf); nobody at that level is nobody found, never someone further up.
+- A department's own leader or HRBP, nobody found when it has none set, never the parent department's; by role, by position, department members — positions and department members count employees in service only.
+- Someone found whose account is not activated, invitation not accepted, frozen or gone is an approver all the same: the task waits on them until an administrator reassigns it; only an employee found with no login account counts as nobody. The three strategies when nobody is found: error, auto-approve, assign to role.
+- A step that only names its people always goes to them, whatever their accounts' status.
 - Assign to role: any role member decides; a submitter or employee among them is an approver like any other (the submitter's own step goes as "when the submitter is an approver" has it).
-- While a delegation rule is in force, new tasks go to the delegate; not when the delegate's account cannot act; tasks already waiting are untouched.
+- While a delegation rule is in force, new tasks go to the delegate, whatever their account has become; tasks already waiting are untouched. A new delegation offers only delegates whose account signs in.
 
 ### Votes and automatic approval
 
@@ -276,7 +276,7 @@ Design cases as combinations of status × role × configuration; each point belo
 ### Visibility and pickers
 
 - A sensitive field a step lists as read-only is shown to its approver; hidden fields stay hidden from CC recipients and earlier approvers too; a one-to-many listed as visible comes with complete lines.
-- People pickers list only accounts that sign in, within the role's scope on the directory model; calling `/flow/directory/people` without the matching page permission is refused.
+- People pickers list only accounts that sign in, within the role's scope on the directory model; calling `/flow/directory/people` without the matching page permission is refused. The designer's role pickers list enabled roles only, its department and position pickers enabled ones.
 - Someone neither a participant nor able to read the instance or the record cannot open the approval; an administrator who can read only the instance sees the approval but not the record.
 - Opening an approval link after the session expired → sign in → back on that page; external addresses are not followed.
 

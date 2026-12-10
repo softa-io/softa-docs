@@ -29,7 +29,7 @@ A record in approval has two statuses: the record's own approval status, and the
 | Employee | The employee the record is about — the one on leave, the one whose salary changes — the record's `employeeId` by default | Not necessarily the submitter: on a submission on their behalf, the submitter files it for them. Organisation-based approvers are resolved from them |
 | Approver | The login account a step resolved | Approve, reject, return, transfer, CC, comment; batch approve / return / reject |
 | CC recipient | Someone an approver CC'd by hand, or the flow settings' CC rules CC'd | View, mark read, comment |
-| Delegate | The stand-in a delegation rule names | While the delegation is active, tasks arriving for the delegator go to them (those already waiting stay); while their account cannot act, the delegation does not apply and the task stays with the delegator |
+| Delegate | The stand-in a delegation rule names | While the delegation is active, tasks arriving for the delegator go to them (those already waiting stay); their account must be able to act when the rule is made, and is not looked at after |
 | Administrator | A user granted the monitor: instances within their `FlowInstance` data scope, delegations whatever their data scope | Monitor instances; terminate, run the steps after an approval again, reassign, urge as an administrator; see every delegation of the tenant, delegate on someone's behalf, cancel any delegation |
 
 The submitter and everyone the instance gives or gave a task to — approvers, whether or not they acted, CC recipients, transfer / delegation targets, and the approvers whose step closed without them — are the instance's **participants**: they view it without any configured permission, and comment on it while it runs. An administrator's urge, termination or reassignment makes them no participant. See [Who can see an approval](#who-can-see-an-approval).
@@ -200,7 +200,7 @@ A step's approvers are one list of the people one or more groups of sources find
 
 <FlowFigure name="stepStartEn">
 
-Left to right is what the system does as an approval step starts, all in the request that moves the approval on to that step. When nobody at all is found, the step's "If nobody is found" setting decides: `Error` refuses the submission, or fails the instance when met after an approval; `AutoApprove`, like a step whose automatic approvals are already enough, creates no task and goes straight on to the next step; `AssignToRole` puts the roles' holders in their place and counts on, needing one approval. A step that only names its people always stops as under `Error`. A delegation only changes who, never the count.
+Left to right is what the system does as an approval step starts, all in the request that moves the approval on to that step. When nobody at all is found, the step's "If nobody is found" setting decides: `Error` refuses the submission, or fails the instance when met after an approval; `AutoApprove`, like a step whose automatic approvals are already enough, creates no task and goes straight on to the next step; `AssignToRole` puts the roles' holders in their place and counts on, needing one approval. A step that only names its people always finds them, so the setting never applies to it. A delegation only changes who, never the count.
 
 </FlowFigure>
 
@@ -219,7 +219,7 @@ A step's `config.approverSources` is one or more groups of sources, each told by
 | Position `Position` | The holders of the positions | `positionIds` |
 | Department members `Department` | A department's members | `deptIds` |
 
-**A step's groups make one pool.** Its approvers are everyone its groups find, each once, in the groups' order, and its vote threshold counts over that pool: "the manager or HR" is one step of two groups under `AnyOne`, "the manager and HR" the same under `Unanimous` — no parallel branches drawn. A group that finds nobody leaves the others to decide; [the empty-approver strategy](#if-nobody-is-found) applies only when no group finds anyone, and the reason a refusal gives says why for each group ("Ann Lee has no manager who can approve; nobody who can approve holds its roles"). Parties that must each decide — in an order, on fields of their own (field permissions are a step's), or stopping the approval when one of them is missing — are still steps of their own, in sequence or on parallel branches.
+**A step's groups make one pool.** Its approvers are everyone its groups find, each once, in the groups' order, and its vote threshold counts over that pool: "the manager or HR" is one step of two groups under `AnyOne`, "the manager and HR" the same under `Unanimous` — no parallel branches drawn. A group that finds nobody leaves the others to decide; [the empty-approver strategy](#if-nobody-is-found) applies only when no group finds anyone, and the reason a refusal gives says why for each group ("Ann Lee has no manager with an account; nobody holds its roles"). Parties that must each decide — in an order, on fields of their own (field permissions are a step's), or stopping the approval when one of them is missing — are still steps of their own, in sequence or on parallel branches.
 
 **A step names who approves it**: at least one group, each a source with a type, and for specific people at least one; validation and publishing refuse a step that names nobody.
 
@@ -227,8 +227,8 @@ A step's `config.approverSources` is one or more groups of sources, each told by
 
 - `field` is one of the record's own many-to-one or one-to-one fields, onto an employee or an account; publishing checks it, and the designer offers only those fields. An employee approves under their login account.
 - The value is the record's at submission; when an approver changes the field (see [Approver's writes](#approvers-writes)), the steps after go by the new value, and a step already started keeps its approvers.
-- An empty field, or a person in it who cannot approve, follows [If nobody is found](#if-nobody-is-found), and the reason names the field and the person ("New Manager on the request is empty"). Nobody takes it up for them — use a supervisor source to go up the chain. For an optional field (a transfer that may keep the manager), approving automatically skips the step when it is empty; a route condition can go around it too.
-- Never through a relation: the people a relation leads to — a department's leader, the employee's manager — are the organization's, found by the supervisor and department sources, which go up when nobody there can approve. A department-based source's "Department in a field of the record" (`deptScope: VARIABLE_DEPT`) likewise reads one of the record's own fields onto a department.
+- An empty field, or a person in it without a login account, follows [If nobody is found](#if-nobody-is-found), and the reason names the field and the person ("New Manager on the request is empty"). Nobody takes it up for them — use a supervisor source to go up the chain. For an optional field (a transfer that may keep the manager), approving automatically skips the step when it is empty; a route condition can go around it too.
+- Never through a relation: the people a relation leads to — a department's leader, the employee's manager — are the organization's, found by the supervisor and department sources. A department-based source's "Department in a field of the record" (`deptScope: VARIABLE_DEPT`) likewise reads one of the record's own fields onto a department.
 
 **No source takes its people from a variable named in it.** To change who approves by a condition, use a route condition and specific people.
 
@@ -240,9 +240,9 @@ A step that finds nobody follows its empty-approver strategy, `config.emptyAppro
 |---|---|
 | `Error` (default) | Stops: a submission is refused with the reason; met after an approval, the instance fails |
 | `AutoApprove` | The step counts as approved, recorded as an automatic approval with no actor ("Auto-approved (no approver)"), and the approval goes on to the next step |
-| `AssignToRole` | The holders of the chosen roles who can act take it, and any one of them approves or rejects it, whatever the node's modes say. A submitter or an employee the record is about among them is an approver like any other: the submitter's own step goes as [when the submitter is an approver](#auto-approval) has it (approved, by default), and an employee submitted for approves it themselves. With nobody who can act holding the roles it is refused as under `Error`, the message naming the roles |
+| `AssignToRole` | The holders of the chosen roles take it, and any one of them approves or rejects it, whatever the node's modes say. A submitter or an employee the record is about among them is an approver like any other: the submitter's own step goes as [when the submitter is an approver](#auto-approval) has it (approved, by default), and an employee submitted for approves it themselves. With nobody holding the roles it is refused as under `Error`, the message naming the roles |
 
-A step that only names its people has nobody only when none of them can act any more — its flow needs changing — and stops and says why whatever it holds; the designer does not show the setting. A step that needs a fallback when people change names the post — a position or a role — not the person.
+A step that only names its people always finds them, whatever their accounts' status, so the setting does nothing for it and the designer does not show it. When a named person cannot handle it, only an administrator's reassignment moves it on; a step that should need no one stepping in when people change names the post — a position or a role — not the person.
 
 `AssignToRole`'s roles may be a tenant's own (`config.emptyApproverRoleIds`) or built-in ones (`config.emptyApproverRoleCodes`, the same code in every tenant, so a seeded flow names them so). Their holders are found as a `RoleQuery` finds them, every company's: a tenant that wants a company's own HR builds a role per company.
 
@@ -264,14 +264,14 @@ Starting from the submitter (`INITIATOR`, `INITIATOR_DEPT`) is for a step that r
 
 #### People whose account cannot act
 
-An approver needs an account that signs in. An employee without an account counts as nobody, and so does one whose account does not sign in — not yet invited (`Pending`), invited but not accepted (`Invited`), `Frozen`, or ended because they left (`Deactivated`):
+Finding approvers reads the organization, never account statuses: whoever is found is the approver. People not yet invited (`Pending`), invited but not accepted (`Invited`), `Frozen`, or ended because they left (`Deactivated`) are approvers all the same:
 
-- **Resolved people who cannot act are passed over silently**, as a supervisor who left is: a step's specific people and those of every other source, and a CC rule's recipients. A step left with nobody follows its empty-approver strategy — a subordinate's new request no longer waits on a supervisor who left.
-- **A supervisor who cannot approve passes the step on up**: the first one above who can takes it, and levels count everyone on the chain (level 2 is still the supervisor's supervisor); a chain that loops back ends where it would repeat. Only a chain with nobody above who can leaves the step empty. A department without a leader (or HRBP) who can approve defers to its parent's.
+- **Nobody is passed over**: a step's specific people, those of every other source, the delegate of a rule in force and a CC rule's recipients are kept whatever their account's status. A task given to someone who cannot sign in waits on them until an administrator [reassigns](#administrator-actions) it; the flow does not skip them, approve for them or invite them.
+- **Nobody found is the organization's answer**: no supervisor at that level, a department with no leader (or HRBP) set, a role nobody holds, a position or department with no employee in service, or an employee found who has no login account. Nothing goes up: the supervisor is the one at that level, and the leader or HRBP is the department's own, never its parent's. A department's members and a position's holders count employees in service only; a supervisor, leader or HRBP named on the record is taken whatever their employment status.
 - **An action that hands the step to someone who cannot act is refused** (`400`), naming them and why — `Ann Lee's account is frozen`: transfer, CC (refused as a whole when it includes anyone who cannot act), an administrator's reassignment, creating a delegation rule (one's own or on someone's behalf), a bulk reassignment and its preview.
-- **The designer warns** (`Warning`, never `Error`) of a step's or a CC rule's specific people who cannot act now; an account may change after publishing, so the engine checks again when the step is reached.
+- **The designer offers only what is valid**: its people pickers list accounts that sign in, its department and position pickers enabled ones, its role pickers enabled roles (a saved role disabled since keeps its name); and it warns (`Warning`, never `Error`) of a step's or a CC rule's specific people who cannot act now — an account may change after publishing, and a task reaching them goes to them all the same.
 
-A role holder is an account and approves even without an employee profile, provided it signs in. Tasks already assigned to someone who has since left stay theirs until an administrator reassigns them.
+A role holder is an account and approves even without an employee profile.
 
 #### Approver dedup
 
@@ -292,13 +292,14 @@ Approvers are **login account ids**. The organization is read through the `Organ
 | Account → employee (the submitter's) | `Employee.userId` |
 | Name, department, position | `Employee.fullName`, `departmentId`, `jobPositionId` |
 | Supervisor (an employee id) | `Employee.piEmployeeId` |
+| Employment status: a department's members and a position's holders are the `Active` ones (read when the model has the field) | `Employee.status` |
 | Department leader, HRBP (employee ids), parent, name | `Department.picEmpId`, `hrbpEmpId`, `parentId`, `name` |
 | Role holders, role codes | `UserRoleRel.userId` / `roleId`, `Role.code` |
 | Code beside the name in the [directory](./api#directory), read only where the model has it | `Employee.code`, `Department.code` |
 | The [directory](./api#directory)'s people, searched with the caller's row scope (`directory-model`, default the employee model; same field names) | `Employee` |
 
-- An account that signs in is one whose `UserAccount.status` is `Active` (user-starter's status that signs in). The status is not checked when the application has no `UserAccount` model. Looking users up by id, to name them, still finds every account.
-- The rule on accounts that cannot act holds for everyone a flow or an action names, not only the organization's lookups (`ActorAccounts`, asking `OrganizationService.getUnusableAccounts` — none unless the application's service overrides it; `FlowOrgService` answers from the account statuses, an account the tenant does not have counting as one that cannot act).
+- An account that signs in is one whose `UserAccount.status` is `Active` (user-starter's status that signs in). It decides whom the pickers list and whom an action may hand a step to; finding approvers and CC recipients does not read it. The status is not checked when the application has no `UserAccount` model. Looking users up by id, to name them, still finds every account.
+- Whether an account can act is `ActorAccounts`'s answer (asking `OrganizationService.getUnusableAccounts` — none unless the application's service overrides it; `FlowOrgService` answers from the account statuses, an account the tenant does not have counting as one that cannot act), asked only where someone picks a person: the target of a transfer, a CC or a reassignment, a new delegation rule's delegate, and the designer's warnings. A step's approvers, a CC rule's recipients and the delegate of a rule in force are never asked about.
 - The designer's warnings: `UNUSABLE_APPROVER` (on the `config.approverSources.<i>.userIds` of the group naming them) and `UNUSABLE_CC_RECIPIENT`, on validate and on publish (`ApproverAccountValidator`, a `FlowValidator` bean); a value that is not an account id is not checked.
 - Lookups skip row scope — who approves must not depend on what the submitter may see.
 - The model and field names are fixed in `FlowOrgService` — permission-starter and the applications read the same ones; only the directory model is set, `softa.flow.org.directory-model`. An application with another organization system provides its own `OrganizationService` bean.
@@ -343,7 +344,7 @@ The vote threshold (`config.voteThreshold`) decides how many approvals pass the 
 - **A rejection has no threshold: one approver's rejection rejects the approval**, however many approvals the step counts — an all-approve step (会签) and an any-one step (或签) alike, as mainstream approval products have it. An approver who already approved the step cannot then reject it.
 - One actor casts one effective vote per step.
 - **Vote counts are fixed when a step starts**, and capped by the approvers the step has: no more approvals than approvers. A transfer leaves the count as it is; an administrator reassignment that merges two seats caps it by the same rule — and a step the merge leaves with every approval it needs passes there and then (an all-approve step of three whose other two approved, the third's seat merged into one of theirs).
-- **When the step finds fewer approvers than the threshold** (at least 3 required, 2 resolved, say — or some resolved were dropped for having left or been frozen), the step asks for what the approvers it has can give: 2 of 2.
+- **When the step finds fewer approvers than the threshold** (at least 3 required, and only 2 hold the role, say), the step asks for what the approvers it has can give: 2 of 2.
 
 <Dev title="Storage and validation">
 
@@ -384,7 +385,7 @@ Flow-level settings live in the designer's Flow settings panel (shown when no no
 CC is the whole approval's setting, set only in the flow settings; an approval step has no CC configuration of its own. The rules (`cc`, a list of `FlowCcRule`) are published with each revision, and an instance follows the rules of the revision it runs on. Each rule says:
 
 - **When**: on submit (`OnSubmit`); once approved (`OnApproved`, as the whole approval ends approved); once rejected (`OnRejected`, as it ends rejected — at the first rejection).
-- **Who**: `recipientSource`, one group in the shape of each of an approval step's `approverSources` — specific people, or people found by a rule: the supervisor of the employee the record is about, a department leader, a person on the record, a role, a position, a department's members…. They are found as in [Approver resolution](#approver-resolution), past the submitter's data permissions; someone whose account cannot act is not CC'd. Several groups at one timing are several rules.
+- **Who**: `recipientSource`, one group in the shape of each of an approval step's `approverSources` — specific people, or people found by a rule: the supervisor of the employee the record is about, a department leader, a person on the record, a role, a position, a department's members…. They are found as in [Approver resolution](#approver-resolution), past the submitter's data permissions and whatever their account's status. Several groups at one timing are several rules.
 
 The recipient has a CC task in their CC list, an inbox notice, and is a participant: they view and comment. Someone already CC'd on the same node — by a rule or by hand — is not CC'd again. Approvers can also CC by hand as they act, one person or several at once — see [Approval actions](#approval-actions).
 
@@ -562,7 +563,7 @@ Once an approval ends, the framework writes the outcome back to the record, then
 <Dev title="Implementation: the outcome listener and why no approver was found">
 
 - Results reach the record through one listener, `ApprovalOutcomeListener`, and one writer, `ApprovalStatusWriter`.
-- A step resolving no approver throws `FlowNoApproverException`, a `FlowActionValidationException` (`400`). The why is given by its approver source (`ApproverResolutionService.whyNobody`), e.g. "Alice Tan has no manager who can approve", "… 2 levels up …", "the request names no employee", "the submitter has no employee profile", "Finance and the departments above it have no leader who can approve", "nobody who can approve holds its roles", "none of its approvers can approve".
+- A step resolving no approver throws `FlowNoApproverException`, a `FlowActionValidationException` (`400`). The why is given by its approver source (`ApproverResolutionService.whyNobody`), e.g. "Alice Tan has no manager with an account", "… 2 levels up …", "the request names no employee", "the submitter has no employee profile", "Finance has no leader with an account", "nobody holds its roles", "nobody in service holds its positions".
 
 </Dev>
 

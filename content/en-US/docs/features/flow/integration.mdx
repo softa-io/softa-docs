@@ -183,7 +183,7 @@ Before enabling `flow-starter` in a real app, verify each item below, grouped as
 
 **Organization and directory**
 
-- check the organization follows the default HR conventions, or else provide your own `OrganizationService` — implementing `getUnusableAccounts` too, or every account counts as able to act, and `getRoleNames`, or a step handed to roles (`AssignToRole`) names them by id and code
+- check the organization follows the default HR conventions, or else provide your own `OrganizationService` — implementing `getUnusableAccounts` too (asked of the people picked and of action targets, never of the approvers found), or every account counts as able to act, and `getRoleNames`, or a step handed to roles (`AssignToRole`) names them by id and code
 - point `softa.flow.org.directory-model` at a projection of the employees that shows only what a directory does, and give every role a scope on it — a role without one finds nobody in the pickers; an application with its own `OrganizationService` implements the five directory methods, or the pickers find nobody
 
 **Permissions**
