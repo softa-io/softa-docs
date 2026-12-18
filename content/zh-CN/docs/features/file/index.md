@@ -99,6 +99,20 @@ security:
 
 应用要在 `permission.authenticated-bypass-patterns` 里放开 `/file/open/**`：权限拦截器从这个路径认不出模型，原因和 `/file/uploadFileTo*` 相同。放开的是接口，不是数据：钥匙由打开接口自己校验。`/openapi/**` 本来就是公开路径，不用配。
 
+## 不能导入、导出的模型
+
+两条规则都在服务端判断，页面上不出导入、导出入口只是跟着它。
+
+**模型关掉了文件模块**（`@Model(enableImportExport = false)`）：导出、按导入模板导出、导入、从记录生成文档，对谁都拒绝，平台管理员也一样，而且先于任何权限判断（`ImportExportSwitch`）。这个开关随模型元数据返回给前端。原因有两个：导出读到的 `encrypted` 字段是解密后的值，也不打码（`@DataMask` 只管接口读取，不管文件）；导入经 `ModelService` 写入，绕过模型自己的控制器上的规则。softa 自带的模型里关掉的有：
+
+- 用加密字段存凭证的模型：四个邮件服务器模型和 `SmsProviderConfig`（message-starter）、`AiModel`（ai-starter）、`DesignAppEnv`（studio-starter）；
+- `SysDataSource`（metadata-starter），数据库密码按原样存；
+- `UserCredential`（密码哈希）和 `UserInvitation`（从文件写进一行，就是一条没人发过的设密码链接）。
+
+应用自己存凭证的模型照样设这个开关。
+
+**模型有自己的页面，而页面没有登记导入权限**：导入被拒，租户管理员也一样，只有平台管理员能导。「有自己的页面」指某个权限的导航指向这个模型（`EndpointIndex.hasPage`）；页面不登记导入是有意留空，例如 User Accounts 页。没有页面指向的模型（只经模板导入的子记录）照旧能导入。导出不受这条影响。
+
 ## 文件地址与钥匙
 
 `FileInfo.url`（读 File / MultiFile 字段、上传文件、生成文件时返回）不是存储的预签名链接，而是一个带钥匙的同源相对地址，在把数据返回给前端的那一刻生成。按这次请求有没有登录用户分两种：
