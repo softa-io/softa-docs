@@ -94,6 +94,20 @@ security:
 
 The application has to open `/file/open/**` in `permission.authenticated-bypass-patterns`: the permission interceptor cannot derive a model from that path, for the same reason as `/file/uploadFileTo*`. What this opens is the endpoint, not the data: the open endpoint checks the key itself. `/openapi/**` is public already and needs nothing.
 
+## Models kept out of files
+
+Both rules are decided on the server; a page that shows no import or export entry only follows them.
+
+**A model that turns the file module off** (`@Model(enableImportExport = false)`) is refused by every way in or out of a file — export, export for re-import, import, a document generated from a row — whoever asks, the platform administrator included, before any permission is asked (`ImportExportSwitch`). The switch is served with the model metadata. There are two reasons: an export reads an `encrypted` field decrypted, and unmasked (`@DataMask` is on for API reads, not for a file); and an import writes through `ModelService`, past the rules the model's own controller holds. softa turns it off for:
+
+- every model that stores a credential in an encrypted field: the four mail server models and `SmsProviderConfig` (message-starter), `AiModel` (ai-starter), `DesignAppEnv` (studio-starter);
+- `SysDataSource` (metadata-starter), whose database password is stored as it is;
+- `UserCredential` (password hashes) and `UserInvitation` (a row written from a file would be a password link nobody sent).
+
+An application's own model that stores a credential sets the switch the same way.
+
+**A model with a page of its own, whose page registers no import permission**: its import is refused, the tenant administrator included; only the platform administrator passes. "A page of its own" means some permission's navigation names the model (`EndpointIndex.hasPage`); a page leaves the import out on purpose, as the User Accounts page does. A model no page names — a child record imported only through a template — stays importable. Export is unchanged by this rule.
+
 ## File addresses and keys
 
 `FileInfo.url` (returned when File / MultiFile fields are read, when a file is uploaded and when one is generated) is not a pre-signed storage link but a same-origin relative address carrying a key, made at the moment the data is returned to the front end. It takes one of two forms, depending on whether the request has a logged-in user:

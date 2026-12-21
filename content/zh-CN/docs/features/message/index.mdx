@@ -157,7 +157,7 @@ Long smsId = messageService.sendSms(SendSmsDTO.ofTemplate(
 - **发件只能单向跨层。** 租户的邮件可以由平台代发；平台的邮件只走平台的服务器，不会经过租户配置的 SMTP。记录上记下发件服务器的所有者 `serverOwner`（`Tenant` / `Platform`）和服务器 id，重试按原样重放。
 - **收信不跨层。** 收到的邮件归它经过的收信服务器的所有者。退信和已读回执只能对上同一所有者的发件服务器发出的记录：平台的收信服务器对得上平台自己的邮件和平台代发的租户邮件，租户的收信服务器只对得上本租户经自己的服务器发出的邮件，见[邮件](./email#收信退信与已读回执)。
 - **额度只计平台的基础设施。** 每条短信都扣额度；邮件经平台的发件服务器发出时才扣，代发的租户邮件也扣；租户经自己的服务器发的不扣，见[发送额度](./delivery#发送额度)。
-- **安全通知归平台。** 所有密码重置，以及 `user.reset-user`、`user.enterprise-email-changed`、`user.login-mobile-changed` 三条安全通知，都按 `PLATFORM` 发送：用平台模板，只走平台的服务器，租户改不了它们的措辞，也拦不下它们。
+- **安全通知归平台。** `user.reset-user`、`user.enterprise-email-changed`、`user.login-mobile-changed`、`user.login-email-changed`、`user.password-changed` 五条账户安全通知，都按 `PLATFORM` 发送：用平台模板，只走平台的服务器，租户改不了它们的措辞，也拦不下它们。
 - **平台的页面挂在平台的导航下。** 平台的表不分租户，挂在租户能进的导航下，租户就能读到全部行。挡住租户的是权限层：平台前缀（`permission.platform-nav-prefixes`）下的导航不会算进租户管理员和顾问的菜单，permission-starter 也会从租户的自建角色里去掉这些导航以及挂在它们下面的权限。应用还可以把这些模型的路径列进 `permission.platform-only-patterns`，在路径上拦住租户管理员和顾问。
 - **发送记录另有一道防线。** `/MailSendRecord`、`/SmsSendRecord` 的列表和详情接口（`searchPage`、`searchList`、`getById`）和重试接口，在代码里也拒绝租户调用方；这两张表其余的通用模型接口交给权限层。租户在自己的邮件发送记录页（`/TenantMailSendRecord`）看和重试本租户的记录。`/api/mail/status`、`/api/sms/status` 对租户只回答本租户的记录。
 - **租户的服务器只能连外网。** 租户自己的发件、收信服务器，主机是或解析到部署内部的地址时，保存和每次连接前都会被拒绝，见[邮件](./email#租户服务器的主机)。
